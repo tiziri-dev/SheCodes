@@ -171,7 +171,7 @@
                     <input type="password" id="password" placeholder="••••••••" required>
                 </div>
                 <button type="submit" id="submitBtn">Se connecter</button>
-                <div class="error" id="error"></div>
+                <div class="error" id="error" role="alert"></div>
             </form>
         </div>
     </div>
@@ -179,8 +179,32 @@
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('submitBtn');
+            const error = document.getElementById('error');
+            btn.disabled = true;
             btn.textContent = 'Connexion...';
-            setTimeout(() => { window.location.href = '/dashboard'; }, 800);
+            error.textContent = '';
+            try {
+                const body = new URLSearchParams({
+                    username: document.getElementById('email').value,
+                    password: document.getElementById('password').value
+                });
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body,
+                    credentials: 'same-origin'
+                });
+                if (!response.ok) {
+                    error.textContent = 'Email ou mot de passe incorrect.';
+                    return;
+                }
+                window.location.href = '/dashboard';
+            } catch (_) {
+                error.textContent = 'Serveur indisponible. Réessaie.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Se connecter';
+            }
         });
     </script>
 </body>
