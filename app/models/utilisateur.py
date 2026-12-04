@@ -3,10 +3,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.models.enums import RoleUtilisateur
 
-from app.models.referentiels import Groupe
 
-class Base(DeclarativeBase):
-    pass
+from app.database import Base
 
 
 class Utilisateur(Base):
@@ -118,4 +116,3 @@ class Admin(Utilisateur):
     __mapper_args__ = {
         "polymorphic_identity": RoleUtilisateur.admin.value,
     }
-

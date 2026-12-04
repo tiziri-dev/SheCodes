@@ -2,7 +2,7 @@ from sqlalchemy import CheckConstraint, Enum, Float, ForeignKey, Integer, JSON, 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.enums import Cycle, TypeSalle
-from app.models.utilisateurs import Base, Etudiant
+from app.models.utilisateur import Base, Etudiant
 
 
 class Promotion(Base):
