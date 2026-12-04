@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models.utilisateur import Utilisateur
+from app.models.utilisateurs import Utilisateur
 from app.security import verify_password, create_token, get_current_user
 from pydantic import BaseModel
 
