@@ -1,7 +1,7 @@
 """Vérifie les parcours de sécurité et d'observabilité réellement exposés."""
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -30,7 +30,7 @@ def client(monkeypatch):
                 matricule="ADM-001",
                 nom="Admin",
                 prenom="Demo",
-                email="admin@example.test",
+                email="admin@univ-bejaia.dz",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
                 role=RoleUtilisateur.admin,
                 actif=True,
@@ -39,7 +39,7 @@ def client(monkeypatch):
                 matricule="ETU-001",
                 nom="Etudiant",
                 prenom="Demo",
-                email="etudiant@example.test",
+                email="etudiant@univ-bejaia.dz",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
                 role=RoleUtilisateur.etudiant,
                 actif=True,
@@ -48,7 +48,7 @@ def client(monkeypatch):
                 matricule="INA-001",
                 nom="Inactif",
                 prenom="Demo",
-                email="inactif@example.test",
+                email="inactif@univ-bejaia.dz",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
                 role=RoleUtilisateur.admin,
                 actif=False,
@@ -75,7 +75,7 @@ def test_login_dashboard_and_logout(client):
     assert http.get("/dashboard", follow_redirects=False).status_code == 401
     response = http.post(
         "/auth/login",
-        data={"username": "admin@example.test", "password": "mot-de-passe-demo"},
+        data={"username": "admin@univ-bejaia.dz", "password": "mot-de-passe-demo"},
     )
     assert response.status_code == 200
     assert response.json()["token_type"] == "bearer"
@@ -89,8 +89,8 @@ def test_login_dashboard_and_logout(client):
 def test_bad_password_and_inactive_account(client):
     http, _ = client
     for username, password in [
-        ("admin@example.test", "incorrect"),
-        ("inactif@example.test", "mot-de-passe-demo"),
+        ("admin@univ-bejaia.dz", "incorrect"),
+        ("inactif@univ-bejaia.dz", "mot-de-passe-demo"),
     ]:
         assert (
             http.post(
@@ -102,15 +102,18 @@ def test_bad_password_and_inactive_account(client):
 
 def test_role_denied_and_allowed(client):
     http, _ = client
+    # Un étudiant n'a pas accès aux métriques ni à l'admin-check
     http.post(
         "/auth/login",
-        data={"username": "etudiant@example.test", "password": "mot-de-passe-demo"},
+        data={"username": "etudiant@univ-bejaia.dz", "password": "mot-de-passe-demo"},
     )
     assert http.get("/auth/admin-check").status_code == 403
     assert http.get("/metrics").status_code == 403
+    
+    # Un admin y a accès
     http.post(
         "/auth/login",
-        data={"username": "admin@example.test", "password": "mot-de-passe-demo"},
+        data={"username": "admin@univ-bejaia.dz", "password": "mot-de-passe-demo"},
     )
     assert http.get("/auth/admin-check").status_code == 200
     assert "http_requests_by_status" in http.get("/metrics").json()
@@ -123,7 +126,7 @@ def test_invalid_token_and_disabled_user_token(client):
         == 401
     )
     with sessions() as db:
-        user = db.query(Utilisateur).filter_by(email="inactif@example.test").one()
+        user = db.query(Utilisateur).filter_by(email="inactif@univ-bejaia.dz").one()
         token = create_token(user)
     assert (
         http.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code

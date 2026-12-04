@@ -7,7 +7,7 @@ import os
 
 from app.database import get_db
 from app.models.utilisateur import Utilisateur
-from app.security import create_token, get_current_user, verify_password
+from app.security import create_token, get_current_user, require_role, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -32,7 +32,7 @@ class UtilisateurProfil(BaseModel):
 
 @router.post("/login", response_model=Token)
 def login(
-    response: Response,  # On ajoute Response pour pouvoir poser le cookie
+    response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -53,13 +53,13 @@ def login(
     role_value = user.role.value if hasattr(user.role, "value") else str(user.role)
     access_token = create_token({"sub": str(user.id), "role": role_value})
 
-    # ON AJOUTE LE COOKIE ICI (C'est la méthode pro !)
+    # Ajout du cookie HttpOnly (sécurité)
     response.set_cookie(
         key="access_token",
         value=access_token,
-        httponly=True, # Sécurité : le JS ne peut pas le lire
+        httponly=True,
         samesite="lax",
-        max_age=60 * 60, # Valide 1 heure
+        max_age=60 * 60,  # 1 heure
     )
 
     return {
@@ -84,3 +84,14 @@ def read_users_me(current_user: Utilisateur = Depends(get_current_user)):
         ),
         "actif": current_user.actif,
     }
+
+
+@router.get("/admin-check")
+def admin_check(_user: Utilisateur = Depends(require_role("admin"))):
+    return {"status": "allowed"}
+
+
+@router.get("/logout")
+def logout(response: Response):
+    response.delete_cookie(key="access_token", samesite="lax")
+    return {"status": "logged_out"}
