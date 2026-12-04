@@ -1,5 +1,5 @@
 # app/models/__init__.py
-from app.models.enums import (                  
+from app.models.enums import (
     Cycle,
     RoleUtilisateur,
     StatutSeance,
