@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheCodes - Emploi du temps</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --sidebar-bg: #0f172a;
+            --card-bg: #ffffff;
+            --primary: #3b82f6;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --conflict: #ef4444;
+            --free: #22c55e;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 250px; background-color: var(--sidebar-bg); color: white;
+            padding: 25px 15px; display: flex; flex-direction: column; justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .sidebar .brand { font-size: 22px; font-weight: 700; margin-bottom: 40px; padding-left: 15px; display: flex; align-items: center; gap: 10px; }
+        .sidebar nav { display: flex; flex-direction: column; gap: 5px; }
+        .sidebar nav a {
+            color: #94a3b8; text-decoration: none; padding: 12px 15px;
+            border-radius: 8px; font-size: 14px; font-weight: 500;
+            transition: all 0.2s; display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar nav a:hover { color: white; background: rgba(255, 255, 255, 0.05); }
+        .sidebar nav a.active { background: var(--primary); color: white; }
+
+        .health-badge {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 15px; margin: 15px 0 5px 0;
+            font-size: 11px; color: #94a3b8;
+            background: rgba(255,255,255,0.03); border-radius: 8px;
+        }
+        .health-dot {
+            width: 8px; height: 8px; background: #22c55e; border-radius: 50%;
+            display: inline-block; box-shadow: 0 0 0 3px rgba(34,197,94,0.2);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
+            50% { box-shadow: 0 0 0 6px rgba(34,197,94,0.05); }
+        }
+
+        .user-profile { display: flex; align-items: center; gap: 12px; padding: 15px; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px;}
+        .user-avatar { width: 35px; height: 35px; background: #475569; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .user-info-text p { font-size: 13px; font-weight: 600; margin: 0; }
+        .user-info-text span { font-size: 11px; color: #94a3b8; }
+
+        /* ===== CONTENU PRINCIPAL ===== */
+        .main-content { flex: 1; padding: 20px 30px; overflow-x: auto; }
+
+        .top-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .top-bar h1 { font-size: 22px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .top-bar p { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        .version-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #f0fdf4; color: #166534;
+            padding: 4px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: 600; margin-top: 8px;
+            border: 1px solid #bbf7d0;
+        }
+
+        .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .btn-action {
+            padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);
+            background: white; font-size: 12px; font-weight: 500; cursor: pointer;
+            font-family: 'Inter', sans-serif; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-action:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-action.primary { background: var(--primary); color: white; border-color: var(--primary); }
+        .btn-action.primary:hover { background: #2563eb; color: white; }
+        .btn-action.success { background: var(--free); color: white; border-color: var(--free); }
+        .btn-action.success:hover { background: #16a34a; color: white; }
+
+        .week-selector {
+            display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--text-main);
+        }
+        .week-selector select {
+            padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);
+            font-family: 'Inter', sans-serif; font-size: 13px; outline: none; background: white;
+        }
+
+        /* ===== LAYOUT 3 COLONNES ===== */
+        .edt-layout {
+            display: grid;
+            grid-template-columns: 1fr 320px 300px;
+            gap: 15px;
+            align-items: start;
+        }
+
+        /* ===== GRILLE ===== */
+        .calendar-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            min-width: 650px;
+        }
+
+        .calendar-header {
+            display: grid; grid-template-columns: 60px repeat(5, 1fr);
+            background: #f8fafc; border-bottom: 1px solid var(--border);
+        }
+        .calendar-header div {
+            padding: 12px 5px; text-align: center; font-weight: 600; font-size: 12px;
+            color: var(--text-main); border-left: 1px solid var(--border);
+        }
+        .calendar-header div:first-child { border-left: none; }
+        .calendar-header .day-name { display: block; font-size: 11px; color: var(--text-muted); font-weight: 400;}
+
+        .calendar-body { display: grid; grid-template-columns: 60px repeat(5, 1fr); position: relative; }
+
+        .time-col { display: flex; flex-direction: column; border-right: 1px solid var(--border); background: #f8fafc; }
+        .time-slot {
+            height: 90px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: flex-start; justify-content: center;
+            padding-top: 8px; font-size: 11px; color: var(--text-muted); font-weight: 500;
+        }
+
+        .day-col { display: flex; flex-direction: column; border-right: 1px solid var(--border); position: relative; }
+        .day-col:last-child { border-right: none; }
+
+        .day-cell {
+            height: 90px; border-bottom: 1px solid var(--border); position: relative; padding: 3px;
+            transition: background 0.15s;
+        }
+        .day-cell.drag-over-free { background: #dcfce7; }
+        .day-cell.drag-over-conflict { background: #fee2e2; }
+
+        /* Blocs de cours */
+        .course-block {
+            height: 100%; border-radius: 6px; padding: 8px;
+            font-size: 11px; display: flex; flex-direction: column;
+            cursor: grab; transition: transform 0.2s, box-shadow 0.2s; border-left: 3px solid transparent;
+            position: relative;
+        }
+        .course-block:active { cursor: grabbing; }
+        .course-block:hover { filter: brightness(0.95); transform: scale(1.02); z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1);}
+        .course-block.dragging { opacity: 0.4; }
+        .course-block h4 { margin: 0 0 4px 0; font-size: 12px; font-weight: 600; }
+        .course-block p { margin: 0; font-size: 10px; opacity: 0.8; }
+        .course-block .room { margin-top: auto; font-weight: 600; }
+
+        .conflict-badge {
+            position: absolute; top: 4px; right: 4px;
+            background: var(--conflict); color: white; font-size: 9px;
+            padding: 1px 5px; border-radius: 4px; font-weight: 700;
+        }
+
+        .bg-blue { background: #eff6ff; border-left-color: #3b82f6; color: #1e3a8a; }
+        .bg-green { background: #f0fdf4; border-left-color: #22c55e; color: #14532d; }
+        .bg-purple { background: #faf5ff; border-left-color: #a855f7; color: #4c1d95; }
+        .bg-orange { background: #fff7ed; border-left-color: #f97316; color: #7c2d12; }
+
+        /* ===== PANNEAUX LATÉRAUX ===== */
+        .side-panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 18px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+        }
+
+        .side-panel h3 { font-size: 14px; font-weight: 600; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px;}
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 11px; font-weight: 600; color: var(--text-main); margin-bottom: 4px; }
+        .form-group select, .form-group input {
+            width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border);
+            font-size: 12px; font-family: 'Inter', sans-serif; outline: none; color: var(--text-main);
+        }
+        .form-group select:focus, .form-group input:focus { border-color: var(--primary); }
+
+        .btn-add-seance {
+            width: 100%; padding: 10px; background: var(--primary); color: white;
+            border: none; border-radius: 6px; font-weight: 600; font-size: 12px;
+            cursor: pointer; transition: all 0.2s; margin-top: 8px;
+        }
+        .btn-add-seance:hover { background: #2563eb; }
+
+        /* Suggestions */
+        .suggestions { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--border); }
+        .suggestions h4 { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
+        .suggestion-item {
+            font-size: 11px; padding: 8px 10px; background: #f0fdf4; color: #166534;
+            border-radius: 6px; margin-bottom: 5px; border-left: 2px solid #22c55e;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .suggestion-item:hover { background: #dcfce7; transform: translateX(3px); }
+        .suggestion-item strong { display: block; font-size: 11px; margin-bottom: 2px; }
+        .suggestion-item small { font-size: 10px; opacity: 0.8; }
+
+        /* ===== PANNEAU CONFLITS ===== */
+        .conflicts-panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 18px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .conflicts-panel h3 {
+            font-size: 14px; font-weight: 600; margin-bottom: 15px;
+            padding-bottom: 10px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .conflict-count {
+            background: var(--conflict); color: white; font-size: 11px;
+            padding: 2px 8px; border-radius: 10px; font-weight: 700;
+        }
+        .conflict-count.ok { background: var(--free); }
+
+        .conflict-item {
+            padding: 10px; border-radius: 6px; margin-bottom: 8px;
+            font-size: 11px; border-left: 3px solid var(--conflict);
+            background: #fef2f2;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .conflict-item.warning { border-left-color: var(--warning); background: #fffbeb; }
+        .conflict-item.purple { border-left-color: #8b5cf6; background: #f5f3ff; }
+        .conflict-item.green { border-left-color: #10b981; background: #ecfdf5; }
+
+        .conflict-item .rule-tag {
+            font-size: 9px; font-weight: 700; padding: 1px 6px;
+            border-radius: 10px; text-transform: uppercase;
+            display: inline-block; margin-bottom: 4px;
+        }
+        .conflict-item.red .rule-tag { background: #fee2e2; color: #b91c1c; }
+        .conflict-item.warning .rule-tag { background: #fef3c7; color: #92400e; }
+        .conflict-item.purple .rule-tag { background: #ede9fe; color: #6d28d9; }
+        .conflict-item.green .rule-tag { background: #d1fae5; color: #065f46; }
+
+        .conflict-item .conflict-desc { font-weight: 600; color: var(--text-main); margin-bottom: 3px; }
+        .conflict-item .conflict-detail { color: var(--text-muted); font-size: 10px; }
+
+        .no-conflicts {
+            text-align: center; padding: 30px 10px; color: var(--free);
+        }
+        .no-conflicts .icon { font-size: 36px; display: block; margin-bottom: 10px; }
+        .no-conflicts p { font-size: 13px; font-weight: 600; }
+        .no-conflicts small { font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px;
+            background: #1e293b; color: white; padding: 12px 20px;
+            border-radius: 8px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000;
+            opacity: 0; transform: translateY(20px); transition: all 0.3s;
+            max-width: 350px;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #16a34a; }
+        .toast.error { background: #dc2626; }
+        .toast.warning { background: #f59e0b; }
+
+        @media (max-width: 1400px) {
+            .edt-layout { grid-template-columns: 1fr 300px; }
+            .conflicts-panel { grid-column: 1 / -1; max-height: none; }
+        }
+        @media (max-width: 1100px) {
+            .edt-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== SIDEBAR ===== -->
+    <div class="sidebar">
+        <div>
+            <div class="brand">🎓 SheCodes</div>
+            <nav>
+                <a href="/dashboard">🏠 Tableau de bord</a>
+                <a href="/edt" class="active">📅 Emplois du temps</a>
+                <a href="/conflits">⚠️ Détection de conflits</a>
+                <a href="/import">📁 Import CSV</a>
+                <a href="/profil">👨‍🏫 Mon Profil</a>
+            </nav>
+        </div>
+        <div>
+            <div class="health-badge">
+                <span class="health-dot"></span>
+                <span>API connectée · /health OK</span>
+            </div>
+            <div class="user-profile">
+                <div class="user-avatar">A</div>
+                <div class="user-info-text">
+                    <p>Admin</p>
+                    <span>Département Info</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONTENU PRINCIPAL ===== -->
+    <div class="main-content">
+        <!-- Barre du haut -->
+        <div class="top-bar">
+            <div>
+                <h1>Créer / Modifier l'emploi du temps</h1>
+                <p>Département d'Informatique - Promotion 2026/2027</p>
+                <div class="version-badge">✅ Version v2.1 — publiée le 28/11/2026</div>
+            </div>
+            <div class="top-actions">
+                <button class="btn-action success" onclick="genererAutomatique()">⚡ Génération auto</button>
+                <button class="btn-action" onclick="exportICal()">📅 Exporter iCal</button>
+                <button class="btn-action" onclick="exportPDF()">📄 PDF</button>
+                <button class="btn-action" onclick="exportExcel()">📊 Excel</button>
+                <button class="btn-action primary" onclick="publishVersion()">✅ Publier</button>
+            </div>
+        </div>
+
+        <!-- Sélecteur semaine -->
+        <div style="margin-bottom: 15px; display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+            <div class="week-selector">
+                Semaine :
+                <select>
+                    <option>Semaine 48 (24 - 28 Nov. 2026)</option>
+                    <option>Semaine 49 (01 - 05 Déc. 2026)</option>
+                </select>
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted);">
+                💡 Glissez-déposez un cours. Les conflits sont détectés en temps réel.
+            </div>
+        </div>
+
+        <!-- Layout : Grille + Panneau ajout + Panneau conflits -->
+        <div class="edt-layout">
+            <!-- Grille -->
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <div></div>
+                    <div>Lundi <span class="day-name">24/11</span></div>
+                    <div>Mardi <span class="day-name">25/11</span></div>
+                    <div>Mercredi <span class="day-name">26/11</span></div>
+                    <div>Jeudi <span class="day-name">27/11</span></div>
+                    <div>Vendredi <span class="day-name">28/11</span></div>
+                </div>
+
+                <div class="calendar-body" id="calendarBody">
+                    <div class="time-col">
+                        <div class="time-slot">08h - 10h</div>
+                        <div class="time-slot">10h - 12h</div>
+                        <div class="time-slot">12h - 14h</div>
+                        <div class="time-slot">14h - 16h</div>
+                        <div class="time-slot">16h - 18h</div>
+                    </div>
+                    <!-- Colonnes jours générées par JS -->
+                </div>
+            </div>
+
+            <!-- Panneau ajout de séance -->
+            <div class="side-panel">
+                <h3>➕ Ajouter une séance</h3>
+                <form onsubmit="event.preventDefault(); addSeance();">
+                    <div class="form-group">
+                        <label>Module *</label>
+                        <select id="formModule">
+                            <option value="Algorithmique">Algorithmique</option>
+                            <option value="Base de données">Base de données</option>
+                            <option value="Réseaux">Réseaux</option>
+                            <option value="Anglais">Anglais</option>
+                            <option value="TP Web">TP Web</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Enseignant *</label>
+                        <select id="formEnseignant">
+                            <option value="M. Dupont">M. Dupont</option>
+                            <option value="Mme. Martin">Mme. Martin</option>
+                            <option value="M. Ali">M. Ali</option>
+                            <option value="Mme. Sarah">Mme. Sarah</option>
+                            <option value="M. Yacine">M. Yacine</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Groupe *</label>
+                        <select id="formGroupe">
+                            <option value="G1">G1 (30 étudiants)</option>
+                            <option value="G2">G2 (25 étudiants)</option>
+                            <option value="G3">G3 (40 étudiants)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Salle *</label>
+                        <select id="formSalle">
+                            <option value="S1">S1 (30 places)</option>
+                            <option value="S2">S2 (25 places)</option>
+                            <option value="S3">S3 (40 places)</option>
+                            <option value="Labo 1">Labo 1 (20 places)</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Jour *</label>
+                            <select id="formJour">
+                                <option value="0">Lundi</option>
+                                <option value="1">Mardi</option>
+                                <option value="2">Mercredi</option>
+                                <option value="3">Jeudi</option>
+                                <option value="4">Vendredi</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Créneau *</label>
+                            <select id="formCreneau">
+                                <option value="0">08h - 10h</option>
+                                <option value="1">10h - 12h</option>
+                                <option value="2">12h - 14h</option>
+                                <option value="3">14h - 16h</option>
+                                <option value="4">16h - 18h</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-add-seance">+ Ajouter la séance</button>
+                </form>
+
+                <!-- Suggestions dynamiques -->
+                <div class="suggestions">
+                    <h4>💡 Créneaux libres suggérés</h4>
+                    <div id="suggestionsList"></div>
+                </div>
+            </div>
+
+            <!-- Panneau conflits en temps réel -->
+            <div class="conflicts-panel">
+                <h3>
+                    ⚠️ Conflits actifs
+                    <span class="conflict-count" id="conflictCountBadge">0</span>
+                </h3>
+                <div id="conflictsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // ============================================================
+        // DONNÉES
+        // ============================================================
+        const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+        const CRENEAUX = ['08h - 10h', '10h - 12h', '12h - 14h', '14h - 16h', '16h - 18h'];
+
+        const CAPACITES_SALLES = { 'S1': 30, 'S2': 25, 'S3': 40, 'Labo 1': 20 };
+        const EFFECTIFS_GROUPES = { 'G1': 30, 'G2': 25, 'G3': 40 };
+
+        const INDISPONIBILITES = {
+            'M. Dupont': [{ jour: 2, creneau: 0 }],
+            'Mme. Martin': [{ jour: 4, creneau: 4 }],
+            'M. Ali': [{ jour: 0, creneau: 4 }]
+        };
+
+        // Modules disponibles pour la génération auto
+        const MODULES_DISPONIBLES = [
+            { module: 'Algorithmique', enseignant: 'M. Dupont', groupe: 'G1', salle: 'S1', couleur: 'bg-blue' },
+            { module: 'Base de données', enseignant: 'Mme. Martin', groupe: 'G1', salle: 'S2', couleur: 'bg-green' },
+            { module: 'Réseaux', enseignant: 'M. Ali', groupe: 'G2', salle: 'S3', couleur: 'bg-purple' },
+            { module: 'Anglais', enseignant: 'Mme. Sarah', groupe: 'G1', salle: 'S1', couleur: 'bg-orange' },
+            { module: 'TP Web', enseignant: 'M. Yacine', groupe: 'G1', salle: 'Labo 1', couleur: 'bg-purple' },
+            { module: 'Base de données', enseignant: 'Mme. Martin', groupe: 'G2', salle: 'S2', couleur: 'bg-green' },
+            { module: 'Algorithmique', enseignant: 'M. Dupont', groupe: 'G2', salle: 'S1', couleur: 'bg-blue' },
+            { module: 'Réseaux', enseignant: 'M. Ali', groupe: 'G3', salle: 'S3', couleur: 'bg-purple' }
+        ];
+
+        let seances = [
+            { id: 1, module: 'Algorithmique', enseignant: 'M. Dupont', groupe: 'G1', salle: 'S1', jour: 0, creneau: 0, couleur: 'bg-blue' },
+            { id: 2, module: 'Réseaux', enseignant: 'M. Ali', groupe: 'G2', salle: 'S3', jour: 1, creneau: 1, couleur: 'bg-purple' },
+            { id: 3, module: 'Base de données', enseignant: 'Mme. Martin', groupe: 'G1', salle: 'S2', jour: 1, creneau: 3, couleur: 'bg-green' },
+            { id: 4, module: 'Base de données', enseignant: 'Mme. Martin', groupe: 'G2', salle: 'S2', jour: 2, creneau: 0, couleur: 'bg-green' },
+            { id: 5, module: 'Anglais', enseignant: 'Mme. Sarah', groupe: 'G1', salle: 'S1', jour: 2, creneau: 2, couleur: 'bg-orange' },
+            { id: 6, module: 'Algorithmique', enseignant: 'M. Dupont', groupe: 'G2', salle: 'S1', jour: 3, creneau: 1, couleur: 'bg-blue' },
+            { id: 7, module: 'TP Web', enseignant: 'M. Yacine', groupe: 'G1', salle: 'Labo 1', jour: 4, creneau: 4, couleur: 'bg-purple' }
+        ];
+
+        let nextId = 8;
+        let draggedSeanceId = null;
+
+        // ============================================================
+        // RENDU DE LA GRILLE
+        // ============================================================
+        function renderGrid() {
+            const body = document.getElementById('calendarBody');
+            body.querySelectorAll('.day-col').forEach(el => el.remove());
+
+            for (let j = 0; j < 5; j++) {
+                const dayCol = document.createElement('div');
+                dayCol.className = 'day-col';
+                dayCol.dataset.jour = j;
+
+                for (let c = 0; c < 5; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'day-cell';
+                    cell.dataset.jour = j;
+                    cell.dataset.creneau = c;
+                    cell.addEventListener('dragover', handleDragOver);
+                    cell.addEventListener('dragleave', handleDragLeave);
+                    cell.addEventListener('drop', handleDrop);
+
+                    const seance = seances.find(s => s.jour === j && s.creneau === c);
+                    if (seance) {
+                        cell.appendChild(createCourseBlock(seance));
+                    }
+
+                    dayCol.appendChild(cell);
+                }
+                body.appendChild(dayCol);
+            }
+        }
+
+        function createCourseBlock(seance) {
+            const block = document.createElement('div');
+            block.className = `course-block ${seance.couleur}`;
+            block.draggable = true;
+            block.dataset.id = seance.id;
+
+            const conflicts = detectConflicts(seance, seance.id);
+            const hasConflict = conflicts.length > 0;
+
+            block.innerHTML = `
+                <h4>${seance.module}</h4>
+                <p>${seance.groupe} - ${seance.salle}</p>
+                <p class="room">${seance.enseignant}</p>
+                ${hasConflict ? `<span class="conflict-badge" title="${conflicts.join(' | ')}">⚠ ${conflicts.length}</span>` : ''}
+            `;
+
+            block.addEventListener('dragstart', handleDragStart);
+            block.addEventListener('dragend', handleDragEnd);
+
+            return block;
+        }
+
+        // ============================================================
+        // DRAG & DROP
+        // ============================================================
+        function handleDragStart(e) {
+            draggedSeanceId = parseInt(e.target.dataset.id);
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', e.target.dataset.id);
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            document.querySelectorAll('.day-cell').forEach(c => {
+                c.classList.remove('drag-over-free', 'drag-over-conflict');
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const cell = e.currentTarget;
+            const seance = seances.find(s => s.id === draggedSeanceId);
+            if (seance) {
+                const testSeance = { ...seance, jour: parseInt(cell.dataset.jour), creneau: parseInt(cell.dataset.creneau) };
+                const conflicts = detectConflicts(testSeance, seance.id);
+                cell.classList.remove('drag-over-free', 'drag-over-conflict');
+                cell.classList.add(conflicts.length > 0 ? 'drag-over-conflict' : 'drag-over-free');
+            }
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over-free', 'drag-over-conflict');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const cell = e.currentTarget;
+            cell.classList.remove('drag-over-free', 'drag-over-conflict');
+
+            const seanceId = parseInt(e.dataTransfer.getData('text/plain'));
+            const seance = seances.find(s => s.id === seanceId);
+            if (!seance) return;
+
+            const newJour = parseInt(cell.dataset.jour);
+            const newCreneau = parseInt(cell.dataset.creneau);
+
+            const occupant = seances.find(s => s.jour === newJour && s.creneau === newCreneau && s.id !== seanceId);
+            if (occupant) {
+                showToast(`⚠ Cellule déjà occupée par "${occupant.module}"`, 'error');
+                return;
+            }
+
+            seance.jour = newJour;
+            seance.creneau = newCreneau;
+            renderGrid();
+            updateConflictsPanel();
+            updateSuggestions();
+
+            const conflicts = detectConflicts(seance, seance.id);
+            if (conflicts.length > 0) {
+                showToast(`⚠ ${conflicts.length} conflit(s) : ${conflicts.join(' | ')}`, 'error');
+            } else {
+                showToast(`✅ Cours déplacé vers ${JOURS[newJour]} ${CRENEAUX[newCreneau]}`, 'success');
+            }
+        }
+
+        // ============================================================
+        // DÉTECTION DE CONFLITS (4 règles + indispo)
+        // ============================================================
+        function detectConflicts(seance, excludeId = null) {
+            const conflicts = [];
+
+            // Règle 1
+            const profConflict = seances.find(s =>
+                s.id !== excludeId && s.id !== seance.id &&
+                s.jour === seance.jour && s.creneau === seance.creneau &&
+                s.enseignant === seance.enseignant
+            );
+            if (profConflict) conflicts.push(`Enseignant ${seance.enseignant} déjà occupé (${profConflict.module})`);
+
+            // Règle 2
+            const salleConflict = seances.find(s =>
+                s.id !== excludeId && s.id !== seance.id &&
+                s.jour === seance.jour && s.creneau === seance.creneau &&
+                s.salle === seance.salle
+            );
+            if (salleConflict) conflicts.push(`Salle ${seance.salle} déjà occupée`);
+
+            // Règle 3
+            const groupeConflict = seances.find(s =>
+                s.id !== excludeId && s.id !== seance.id &&
+                s.jour === seance.jour && s.creneau === seance.creneau &&
+                s.groupe === seance.groupe
+            );
+            if (groupeConflict) conflicts.push(`Groupe ${seance.groupe} déjà en cours (${groupeConflict.module})`);
+
+            // Règle 4
+            const capacite = CAPACITES_SALLES[seance.salle] || 0;
+            const effectif = EFFECTIFS_GROUPES[seance.groupe] || 0;
+            if (capacite < effectif) conflicts.push(`Salle ${seance.salle} trop petite (${capacite} places / ${effectif} étudiants)`);
+
+            // Bonus : indispo
+            const indispos = INDISPONIBILITES[seance.enseignant] || [];
+            if (indispos.some(i => i.jour === seance.jour && i.creneau === seance.creneau)) {
+                conflicts.push(`${seance.enseignant} indisponible`);
+            }
+
+            return conflicts;
+        }
+
+        // ============================================================
+        // PANNEAU DES CONFLITS (temps réel)
+        // ============================================================
+        function updateConflictsPanel() {
+            const list = document.getElementById('conflictsList');
+            const badge = document.getElementById('conflictCountBadge');
+            const allConflicts = [];
+
+            seances.forEach(s => {
+                const conflicts = detectConflicts(s, s.id);
+                conflicts.forEach(c => {
+                    allConflicts.push({ seance: s, message: c });
+                });
+            });
+
+            if (allConflicts.length === 0) {
+                badge.textContent = '0';
+                badge.className = 'conflict-count ok';
+                list.innerHTML = `
+                    <div class="no-conflicts">
+                        <span class="icon">🎉</span>
+                        <p>Aucun conflit détecté</p>
+                        <small>L'emploi du temps est cohérent</small>
+                    </div>
+                `;
+            } else {
+                badge.textContent = allConflicts.length;
+                badge.className = 'conflict-count';
+
+                // Dédupliquer (un conflit est détecté 2 fois : côté A et côté B)
+                const unique = [];
+                const seen = new Set();
+                allConflicts.forEach(c => {
+                    const key = [c.seance.id, c.message].sort().join('|');
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        unique.push(c);
+                    }
+                });
+
+                list.innerHTML = unique.map(c => {
+                    let type = 'red';
+                    let tag = 'Conflit';
+                    if (c.message.includes('Enseignant')) { type = 'warning'; tag = 'Règle 1 · Enseignant'; }
+                    else if (c.message.includes('Salle') && c.message.includes('occupée')) { type = 'red'; tag = 'Règle 2 · Salle'; }
+                    else if (c.message.includes('Groupe')) { type = 'purple'; tag = 'Règle 3 · Groupe'; }
+                    else if (c.message.includes('trop petite')) { type = 'green'; tag = 'Règle 4 · Capacité'; }
+                    else if (c.message.includes('indisponible')) { type = 'warning'; tag = 'Indispo'; }
+
+                    return `
+                        <div class="conflict-item ${type}">
+                            <span class="rule-tag">${tag}</span>
+                            <div class="conflict-desc">${c.seance.module} (${c.seance.groupe})</div>
+                            <div class="conflict-detail">${JOURS[c.seance.jour]} ${CRENEAUX[c.seance.creneau]} · ${c.message}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ============================================================
+        // SUGGESTIONS DE CRÉNEAUX LIBRES (dynamiques)
+        // ============================================================
+        function updateSuggestions() {
+            const list = document.getElementById('suggestionsList');
+            const suggestions = [];
+
+            // Chercher les créneaux libres pour chaque module qui n'est pas encore placé
+            MODULES_DISPONIBLES.forEach(m => {
+                const dejaPlace = seances.some(s => s.module === m.module && s.groupe === m.groupe);
+                if (dejaPlace) return;
+
+                // Chercher un créneau libre
+                for (let j = 0; j < 5; j++) {
+                    for (let c = 0; c < 5; c++) {
+                        const testSeance = { ...m, jour: j, creneau: c, id: -1 };
+                        const conflicts = detectConflicts(testSeance, -1);
+                        if (conflicts.length === 0) {
+                            suggestions.push({
+                                module: m.module,
+                                groupe: m.groupe,
+                                salle: m.salle,
+                                enseignant: m.enseignant,
+                                jour: j,
+                                creneau: c,
+                                couleur: m.couleur
+                            });
+                            return; // Une suggestion par module suffit
+                        }
+                    }
+                }
+            });
+
+            if (suggestions.length === 0) {
+                list.innerHTML = '<div style="font-size:11px; color:var(--text-muted); padding:8px;">✅ Tous les modules sont placés.</div>';
+                return;
+            }
+
+            list.innerHTML = suggestions.slice(0, 3).map(s => `
+                <div class="suggestion-item" onclick="appliquerSuggestion(${s.jour}, ${s.creneau}, '${s.module}', '${s.enseignant}', '${s.groupe}', '${s.salle}', '${s.couleur}')">
+                    <strong>${s.module} (${s.groupe})</strong>
+                    <small>📅 ${JOURS[s.jour]} · ${CRENEAUX[s.creneau]} · ${s.salle}</small>
+                </div>
+            `).join('');
+        }
+
+        function appliquerSuggestion(jour, creneau, module, enseignant, groupe, salle, couleur) {
+            const newSeance = {
+                id: nextId++, module, enseignant, groupe, salle, jour, creneau, couleur
+            };
+            seances.push(newSeance);
+            renderGrid();
+            updateConflictsPanel();
+            updateSuggestions();
+            showToast(`✅ "${module}" ajouté ${JOURS[jour]} ${CRENEAUX[creneau]}`, 'success');
+        }
+
+        // ============================================================
+        // GÉNÉRATION AUTOMATIQUE
+        // ============================================================
+        function genererAutomatique() {
+            const modulesAPlacer = MODULES_DISPONIBLES.filter(m => {
+                return !seances.some(s => s.module === m.module && s.groupe === m.groupe);
+            });
+
+            if (modulesAPlacer.length === 0) {
+                showToast('ℹ️ Tous les modules sont déjà placés', 'warning');
+                return;
+            }
+
+            let placed = 0;
+            let failed = 0;
+
+            modulesAPlacer.forEach(m => {
+                let success = false;
+                // Essayer tous les créneaux dans un ordre aléatoire
+                const creneaux = [];
+                for (let j = 0; j < 5; j++) {
+                    for (let c = 0; c < 5; c++) {
+                        creneaux.push({ j, c });
+                    }
+                }
+                creneaux.sort(() => Math.random() - 0.5);
+
+                for (const { j, c } of creneaux) {
+                    const testSeance = { ...m, jour: j, creneau: c, id: nextId };
+                    const conflicts = detectConflicts(testSeance, -1);
+                    if (conflicts.length === 0) {
+                        seances.push({ ...testSeance, id: nextId++ });
+                        placed++;
+                        success = true;
+                        break;
+                    }
+                }
+                if (!success) failed++;
+            });
+
+            renderGrid();
+            updateConflictsPanel();
+            updateSuggestions();
+
+            if (placed > 0) {
+                showToast(`⚡ ${placed} séance(s) générée(s) automatiquement${failed > 0 ? ` · ${failed} non placée(s)` : ''}`, 'success');
+            } else {
+                showToast(`❌ Impossible de placer les ${failed} module(s) restants`, 'error');
+            }
+        }
+
+        // ============================================================
+        // AJOUTER UNE SÉANCE
+        // ============================================================
+        function addSeance() {
+            const module = document.getElementById('formModule').value;
+            const enseignant = document.getElementById('formEnseignant').value;
+            const groupe = document.getElementById('formGroupe').value;
+            const salle = document.getElementById('formSalle').value;
+            const jour = parseInt(document.getElementById('formJour').value);
+            const creneau = parseInt(document.getElementById('formCreneau').value);
+
+            const occupant = seances.find(s => s.jour === jour && s.creneau === creneau);
+            if (occupant) {
+                showToast(`⚠ Créneau déjà occupé par "${occupant.module}"`, 'error');
+                return;
+            }
+
+            const couleur = ['bg-blue', 'bg-green', 'bg-purple', 'bg-orange'][Math.floor(Math.random() * 4)];
+            const newSeance = { id: nextId++, module, enseignant, groupe, salle, jour, creneau, couleur };
+            const conflicts = detectConflicts(newSeance);
+
+            seances.push(newSeance);
+            renderGrid();
+            updateConflictsPanel();
+            updateSuggestions();
+
+            if (conflicts.length > 0) {
+                showToast(`⚠ Séance ajoutée avec ${conflicts.length} conflit(s)`, 'error');
+            } else {
+                showToast(`✅ Séance "${module}" ajoutée`, 'success');
+            }
+        }
+
+        // ============================================================
+        // EXPORTS
+        // ============================================================
+        function exportICal() {
+            const pad = (n) => String(n).padStart(2, '0');
+            const formatDate = (y, m, d, h, min) => `${y}${pad(m)}${pad(d)}T${pad(h)}${pad(min)}00`;
+            const baseDate = new Date(2026, 10, 24);
+            let ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SheCodes//EDT//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+            const heureDebut = [8, 10, 12, 14, 16];
+            const heureFin = [10, 12, 14, 16, 18];
+
+            seances.forEach(s => {
+                const date = new Date(baseDate);
+                date.setDate(baseDate.getDate() + s.jour);
+                const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
+                ics.push('BEGIN:VEVENT');
+                ics.push(`UID:seance-${s.id}@shecodes.univ-bejaia.dz`);
+                ics.push(`DTSTAMP:${formatDate(2026, 11, 4, 12, 0)}`);
+                ics.push(`DTSTART:${formatDate(y, m, d, heureDebut[s.creneau], 0)}`);
+                ics.push(`DTEND:${formatDate(y, m, d, heureFin[s.creneau], 0)}`);
+                ics.push(`SUMMARY:${s.module} (${s.groupe})`);
+                ics.push(`LOCATION:${s.salle}`);
+                ics.push(`DESCRIPTION:Enseignant : ${s.enseignant}\\nGroupe : ${s.groupe}\\nSalle : ${s.salle}`);
+                ics.push('END:VEVENT');
+            });
+            ics.push('END:VCALENDAR');
+
+            const blob = new Blob([ics.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'emploi_du_temps_shecodes.ics';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('✅ Fichier iCal téléchargé', 'success');
+        }
+
+        function exportPDF() {
+            // Ouvrir la boîte de dialogue d'impression (permet "Enregistrer en PDF")
+            showToast('📄 Ouverture de la boîte d\'impression...', 'warning');
+            setTimeout(() => window.print(), 500);
+        }
+
+        function exportExcel() {
+            // Générer un CSV téléchargeable (ouvrable dans Excel)
+            const headers = ['Jour', 'Créneau', 'Module', 'Enseignant', 'Groupe', 'Salle'];
+            const rows = seances
+                .slice()
+                .sort((a, b) => a.jour - b.jour || a.creneau - b.creneau)
+                .map(s => [JOURS[s.jour], CRENEAUX[s.creneau], s.module, s.enseignant, s.groupe, s.salle]);
+
+            const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'emploi_du_temps_shecodes.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('✅ Fichier Excel (CSV) téléchargé', 'success');
+        }
+
+        function publishVersion() {
+            showToast('✅ Version v2.2 publiée !', 'success');
+            const badge = document.querySelector('.version-badge');
+            if (badge) badge.textContent = '✅ Version v2.2 — publiée à l\'instant';
+        }
+
+        // Toast
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGrid();
+            updateConflictsPanel();
+            updateSuggestions();
+        });
+    </script>
+</body>
+</html>

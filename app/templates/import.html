@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheCodes - Import CSV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --sidebar-bg: #0f172a;
+            --card-bg: #ffffff;
+            --primary: #3b82f6;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background-color: var(--sidebar-bg); color: white;
+            padding: 25px 15px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .sidebar .brand { font-size: 22px; font-weight: 700; margin-bottom: 40px; padding-left: 15px; display: flex; align-items: center; gap: 10px; }
+        .sidebar nav { display: flex; flex-direction: column; gap: 5px; }
+        .sidebar nav a {
+            color: #94a3b8; text-decoration: none; padding: 12px 15px;
+            border-radius: 8px; font-size: 14px; font-weight: 500;
+            transition: all 0.2s; display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar nav a:hover { color: white; background: rgba(255, 255, 255, 0.05); }
+        .sidebar nav a.active { background: var(--primary); color: white; }
+
+        .health-badge {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 15px; margin: 15px 0 5px 0;
+            font-size: 11px; color: #94a3b8;
+            background: rgba(255,255,255,0.03); border-radius: 8px;
+        }
+        .health-dot {
+            width: 8px; height: 8px; background: #22c55e; border-radius: 50%;
+            display: inline-block; box-shadow: 0 0 0 3px rgba(34,197,94,0.2);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
+            50% { box-shadow: 0 0 0 6px rgba(34,197,94,0.05); }
+        }
+
+        .user-profile { display: flex; align-items: center; gap: 12px; padding: 15px; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px;}
+        .user-avatar { width: 35px; height: 35px; background: #475569; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .user-info-text p { font-size: 13px; font-weight: 600; margin: 0; }
+        .user-info-text span { font-size: 11px; color: #94a3b8; }
+
+        /* --- CONTENU PRINCIPAL --- */
+        .main-content { flex: 1; padding: 30px 40px; display: flex; justify-content: center; align-items: flex-start; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+            width: 100%; max-width: 700px;
+        }
+
+        .top-bar { margin-bottom: 25px; }
+        .top-bar h1 { font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .top-bar p { color: var(--text-muted); font-size: 14px; margin-top: 5px; }
+
+        .form-group { margin-bottom: 25px; }
+        label { font-size: 13px; font-weight: 600; margin-bottom: 8px; display: block; color: var(--text-main); }
+
+        select {
+            width: 100%;
+            background: var(--bg-body);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 14px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        select:focus { border-color: var(--primary); }
+
+        /* Info référentiel */
+        .ref-info {
+            font-size: 12px; color: var(--text-muted);
+            margin-top: 8px; padding: 8px 12px;
+            background: #f8fafc; border-radius: 6px;
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Zone de Drag & Drop */
+        .drop-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 50px 20px;
+            text-align: center;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .drop-zone .icon { font-size: 48px; margin-bottom: 15px; display: block; }
+        .drop-zone p { color: var(--text-muted); font-size: 14px; }
+        .drop-zone span { color: var(--primary); font-weight: 600; }
+
+        input[type="file"] { display: none; }
+
+        .file-info {
+            display: none;
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            color: var(--success);
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* Aperçu CSV */
+        .preview {
+            display: none;
+            margin-top: 20px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .preview-header {
+            background: #f8fafc; padding: 10px 15px;
+            font-size: 12px; font-weight: 600; color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .preview table {
+            width: 100%; border-collapse: collapse; font-size: 12px;
+        }
+        .preview th {
+            background: #f8fafc; padding: 8px 12px; text-align: left;
+            font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border);
+            font-size: 11px; text-transform: uppercase;
+        }
+        .preview td {
+            padding: 8px 12px; border-bottom: 1px solid #f1f5f9;
+            color: var(--text-main);
+        }
+        .preview tr:last-child td { border-bottom: none; }
+
+        .btn-submit {
+            width: 100%; padding: 15px; margin-top: 20px;
+            background: var(--primary); color: white;
+            border: none; border-radius: 8px;
+            font-size: 15px; font-weight: 600; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: all 0.2s;
+        }
+
+        .btn-submit:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        .btn-submit:disabled {
+            opacity: 0.6; cursor: not-allowed; transform: none;
+        }
+
+        .success-msg {
+            display: none;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-weight: 600;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .error-msg {
+            display: none;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-weight: 600;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px;
+            background: #1e293b; color: white; padding: 12px 20px;
+            border-radius: 8px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000;
+            opacity: 0; transform: translateY(20px); transition: all 0.3s;
+            max-width: 350px;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #16a34a; }
+        .toast.error { background: #dc2626; }
+        .toast.warning { background: #f59e0b; }
+    </style>
+</head>
+<body>
+    <!-- ===== SIDEBAR ===== -->
+    <div class="sidebar">
+        <div>
+            <div class="brand">🎓 SheCodes</div>
+            <nav>
+                <a href="/dashboard">🏠 Tableau de bord</a>
+                <a href="/edt">📅 Emplois du temps</a>
+                <a href="/conflits">⚠️ Détection de conflits</a>
+                <a href="/import" class="active">📁 Import CSV</a>
+                <a href="/profil">👨‍🏫 Mon Profil</a>
+            </nav>
+        </div>
+        <div>
+            <div class="health-badge">
+                <span class="health-dot"></span>
+                <span>API connectée · /health OK</span>
+            </div>
+            <div class="user-profile">
+                <div class="user-avatar">A</div>
+                <div class="user-info-text">
+                    <p>Admin</p>
+                    <span>Département Info</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONTENU PRINCIPAL ===== -->
+    <div class="main-content">
+        <div class="card">
+            <div class="top-bar">
+                <h1>📁 Importation de données</h1>
+                <p>Importez vos fichiers CSV pour remplir la base de données.</p>
+            </div>
+
+            <form id="importForm">
+                <div class="form-group">
+                    <label>Type de données à importer</label>
+                    <select id="typeDonnee">
+                        <option value="enseignants">👨‍🏫 Enseignants</option>
+                        <option value="salles">🏢 Salles</option>
+                        <option value="groupes">👥 Groupes / Étudiants</option>
+                        <option value="modules">📚 Modules</option>
+                    </select>
+                    <div class="ref-info" id="refInfo">
+                        📋 Format attendu : <strong>nom, prénom, email, département</strong>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Fichier CSV</label>
+                    <div class="drop-zone" id="dropZone">
+                        <span class="icon">📄</span>
+                        <p id="dropText">Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span></p>
+                        <input type="file" id="fileInput" accept=".csv">
+                    </div>
+                    <div id="fileInfo" class="file-info"></div>
+                </div>
+
+                <!-- Aperçu CSV -->
+                <div class="preview" id="preview">
+                    <div class="preview-header">
+                        <span>👁 Aperçu des 3 premières lignes</span>
+                        <span id="rowCount">0 lignes</span>
+                    </div>
+                    <table>
+                        <thead id="previewHead"></thead>
+                        <tbody id="previewBody"></tbody>
+                    </table>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">Importer les données</button>
+            </form>
+
+            <div id="successMessage" class="success-msg">
+                ✅ Fichier importé avec succès ! Les données ont été ajoutées.
+            </div>
+            <div id="errorMessage" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // ============================================================
+        // FORMATS ATTENDUS PAR TYPE DE DONNÉES
+        // ============================================================
+        const FORMATS = {
+            enseignants: { colonnes: ['nom', 'prénom', 'email', 'département'], exemple: 'Benali, Ahmed, ahmed.benali@univ.dz, Informatique' },
+            salles: { colonnes: ['nom', 'type', 'capacité', 'équipements'], exemple: 'S1, TD, 30, projecteur' },
+            groupes: { colonnes: ['nom', 'niveau', 'effectif', 'filière'], exemple: 'G1, L3, 30, Informatique' },
+            modules: { colonnes: ['code', 'nom', 'enseignant', 'volume_horaire'], exemple: 'ALGO, Algorithmique, Dr. Benali, 45' }
+        };
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const dropText = document.getElementById('dropText');
+        const fileInfo = document.getElementById('fileInfo');
+        const preview = document.getElementById('preview');
+        const typeDonnee = document.getElementById('typeDonnee');
+        const refInfo = document.getElementById('refInfo');
+
+        // Mettre à jour le format attendu quand on change de type
+        typeDonnee.addEventListener('change', () => {
+            const format = FORMATS[typeDonnee.value];
+            refInfo.innerHTML = `📋 Format attendu : <strong>${format.colonnes.join(', ')}</strong><br>
+                <span style="font-size:11px; color:#94a3b8;">Exemple : ${format.exemple}</span>`;
+            // Réinitialiser le fichier et l'aperçu
+            fileInput.value = '';
+            fileInfo.style.display = 'none';
+            preview.style.display = 'none';
+            dropText.innerHTML = `Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span>`;
+        });
+
+        // Clic sur la zone = ouvre le sélecteur
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        // Drag & Drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFile();
+            }
+        });
+
+        fileInput.addEventListener('change', handleFile);
+
+        // ============================================================
+        // TRAITEMENT DU FICHIER + APERÇU
+        // ============================================================
+        function handleFile() {
+            if (!fileInput.files.length) return;
+
+            const file = fileInput.files[0];
+
+            // Vérifier l'extension
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                showToast('❌ Le fichier doit être au format .csv', 'error');
+                fileInput.value = '';
+                return;
+            }
+
+            const fileName = file.name;
+            const fileSize = (file.size / 1024).toFixed(2);
+            dropText.innerHTML = `Fichier sélectionné : <span>${fileName}</span>`;
+            fileInfo.style.display = 'block';
+            fileInfo.innerHTML = `📄 ${fileName} (${fileSize} Ko)`;
+
+            // Lire le fichier pour l'aperçu
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = e.target.result;
+                const lines = content.split('\n').filter(l => l.trim() !== '');
+                if (lines.length < 2) {
+                    showToast('❌ Fichier CSV vide ou invalide', 'error');
+                    preview.style.display = 'none';
+                    return;
+                }
+
+                const headers = lines[0].split(',').map(h => h.trim());
+                const rows = lines.slice(1, 4).map(l => l.split(',').map(c => c.trim()));
+
+                // Remplir l'aperçu
+                document.getElementById('previewHead').innerHTML =
+                    '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+                document.getElementById('previewBody').innerHTML =
+                    rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+                document.getElementById('rowCount').textContent = `${lines.length - 1} lignes`;
+
+                preview.style.display = 'block';
+                showToast(`✅ Fichier chargé : ${lines.length - 1} lignes détectées`, 'success');
+            };
+            reader.readAsText(file);
+        }
+
+        // ============================================================
+        // SOUMISSION DU FORMULAIRE
+        // ============================================================
+        document.getElementById('importForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!fileInput.files.length) {
+                showToast('⚠ Veuillez sélectionner un fichier avant d\'importer', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.textContent = 'Importation en cours...';
+            btn.disabled = true;
+
+            // Simulation d'un délai d'upload (en attendant l'API d'Alyssa)
+            setTimeout(() => {
+                btn.textContent = 'Importer les données';
+                btn.disabled = false;
+
+                const type = typeDonnee.options[typeDonnee.selectedIndex].text;
+                document.getElementById('successMessage').textContent =
+                    `✅ ${type} importés avec succès ! Les données ont été ajoutées à la base.`;
+                document.getElementById('successMessage').style.display = 'block';
+
+                // Réinitialisation
+                fileInput.value = '';
+                fileInfo.style.display = 'none';
+                preview.style.display = 'none';
+                dropText.innerHTML = `Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span>`;
+
+                setTimeout(() => {
+                    document.getElementById('successMessage').style.display = 'none';
+                }, 4000);
+            }, 1500);
+        });
+
+        // Toast
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
