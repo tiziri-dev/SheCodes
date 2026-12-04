@@ -1,13 +1,15 @@
 """Vérifie les parcours de sécurité et d'observabilité réellement exposés."""
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+import app.models  # noqa: F401
 from app.database import Base, get_db
 from app.main import app
+from app.models.enums import RoleUtilisateur
 from app.models.utilisateur import Utilisateur
 from app.security import create_token, hash_password, jwt_secret
 
@@ -25,19 +27,31 @@ def client(monkeypatch):
     with session_factory() as db:
         db.add_all([
             Utilisateur(
-                nom="Admin", prenom="Demo", email="admin@example.test",
+                matricule="ADM-001",
+                nom="Admin",
+                prenom="Demo",
+                email="admin@example.test",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
-                role="admin", actif=True,
+                role=RoleUtilisateur.admin,
+                actif=True,
             ),
             Utilisateur(
-                nom="Etudiant", prenom="Demo", email="etudiant@example.test",
+                matricule="ETU-001",
+                nom="Etudiant",
+                prenom="Demo",
+                email="etudiant@example.test",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
-                role="etudiant", actif=True,
+                role=RoleUtilisateur.etudiant,
+                actif=True,
             ),
             Utilisateur(
-                nom="Inactif", prenom="Demo", email="inactif@example.test",
+                matricule="INA-001",
+                nom="Inactif",
+                prenom="Demo",
+                email="inactif@example.test",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
-                role="admin", actif=False,
+                role=RoleUtilisateur.admin,
+                actif=False,
             ),
         ])
         db.commit()
@@ -78,9 +92,12 @@ def test_bad_password_and_inactive_account(client):
         ("admin@example.test", "incorrect"),
         ("inactif@example.test", "mot-de-passe-demo"),
     ]:
-        assert http.post(
-            "/auth/login", data={"username": username, "password": password}
-        ).status_code == 401
+        assert (
+            http.post(
+                "/auth/login", data={"username": username, "password": password}
+            ).status_code
+            == 401
+        )
 
 
 def test_role_denied_and_allowed(client):
@@ -101,11 +118,17 @@ def test_role_denied_and_allowed(client):
 
 def test_invalid_token_and_disabled_user_token(client):
     http, sessions = client
-    assert http.get("/auth/me", headers={"Authorization": "Bearer invalid"}).status_code == 401
+    assert (
+        http.get("/auth/me", headers={"Authorization": "Bearer invalid"}).status_code
+        == 401
+    )
     with sessions() as db:
         user = db.query(Utilisateur).filter_by(email="inactif@example.test").one()
         token = create_token(user)
-    assert http.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    assert (
+        http.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code
+        == 401
+    )
 
 
 def test_health_and_database_readiness(client):
