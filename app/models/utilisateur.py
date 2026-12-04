@@ -1,16 +1,22 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Boolean, Enum, Float, ForeignKey, Integer, JSON, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.models.enums import RoleUtilisateur
 
-from app.models.referentiels import Groupe
+if TYPE_CHECKING:
+    from app.models.indisponibilite import Indisponibilite
+    from app.models.notification import Notification
+    from app.models.referentiels import Groupe
+
 
 class Base(DeclarativeBase):
     pass
 
 
 class Utilisateur(Base):
-    __tablename__ = "utilisateurs"
+    __tablename__ = "utilisateur"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     matricule: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
@@ -29,6 +35,12 @@ class Utilisateur(Base):
     )
     actif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
+    notifications: Mapped[list["Notification"]] = relationship(
+        "Notification",
+        back_populates="utilisateur",
+        cascade="all, delete-orphan",
+    )
+
     __mapper_args__ = {
         "polymorphic_identity": "utilisateur",
         "polymorphic_on": role,
@@ -36,16 +48,16 @@ class Utilisateur(Base):
 
 
 class Etudiant(Utilisateur):
-    __tablename__ = "etudiants"
+    __tablename__ = "etudiant"
 
     id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("utilisateurs.id", ondelete="CASCADE"),
+        ForeignKey("utilisateur.id", ondelete="CASCADE"),
         primary_key=True,
     )
     groupe_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("groupes.id", ondelete="SET NULL"),
+        ForeignKey("groupe.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -58,11 +70,11 @@ class Etudiant(Utilisateur):
 
 
 class Enseignant(Utilisateur):
-    __tablename__ = "enseignants"
+    __tablename__ = "enseignant"
 
     id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("utilisateurs.id", ondelete="CASCADE"),
+        ForeignKey("utilisateur.id", ondelete="CASCADE"),
         primary_key=True,
     )
     grade: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -70,17 +82,23 @@ class Enseignant(Utilisateur):
     charge_horaire_max: Mapped[float | None] = mapped_column(Float, nullable=True)
     voeux: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
 
+    indisponibilites: Mapped[list["Indisponibilite"]] = relationship(
+        "Indisponibilite",
+        back_populates="enseignant",
+        cascade="all, delete-orphan",
+    )
+
     __mapper_args__ = {
         "polymorphic_identity": RoleUtilisateur.enseignant.value,
     }
 
 
 class Scolarite(Utilisateur):
-    __tablename__ = "scolarites"
+    __tablename__ = "scolarite"
 
     id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("utilisateurs.id", ondelete="CASCADE"),
+        ForeignKey("utilisateur.id", ondelete="CASCADE"),
         primary_key=True,
     )
     service: Mapped[str | None] = mapped_column(String(150), nullable=True)
@@ -91,11 +109,11 @@ class Scolarite(Utilisateur):
 
 
 class ResponsableDepartement(Utilisateur):
-    __tablename__ = "responsables_departement"
+    __tablename__ = "responsable_departement"
 
     id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("utilisateurs.id", ondelete="CASCADE"),
+        ForeignKey("utilisateur.id", ondelete="CASCADE"),
         primary_key=True,
     )
     departement: Mapped[str | None] = mapped_column(String(150), nullable=True)
@@ -106,11 +124,11 @@ class ResponsableDepartement(Utilisateur):
 
 
 class Admin(Utilisateur):
-    __tablename__ = "admins"
+    __tablename__ = "admin"
 
     id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("utilisateurs.id", ondelete="CASCADE"),
+        ForeignKey("utilisateur.id", ondelete="CASCADE"),
         primary_key=True,
     )
     niveau_acces: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -118,4 +136,3 @@ class Admin(Utilisateur):
     __mapper_args__ = {
         "polymorphic_identity": RoleUtilisateur.admin.value,
     }
-

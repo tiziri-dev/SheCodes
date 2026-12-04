@@ -1,7 +1,6 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
-    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -14,12 +13,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.enums import StatutSeance, StatutVersion, TypeEvenement, TypeSeance
-from app.models.utilisateurs import Base
+from app.models.enums import StatutSeance, StatutVersion, TypeSeance
+from app.models.utilisateur import Base
 
 
 class VersionEmploiDuTemps(Base):
-    __tablename__ = "versions_emploi_du_temps"
+    __tablename__ = "version_emploi_du_temps"
     __table_args__ = (
         CheckConstraint("numero_version > 0", name="ck_version_edt_numero_positif"),
     )
@@ -27,13 +26,13 @@ class VersionEmploiDuTemps(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     promotion_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("promotions.id", ondelete="CASCADE"),
+        ForeignKey("promotion.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     createur_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("utilisateurs.id", ondelete="SET NULL"),
+        ForeignKey("utilisateur.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -67,7 +66,7 @@ class VersionEmploiDuTemps(Base):
 
 
 class Seance(Base):
-    __tablename__ = "seances"
+    __tablename__ = "seance"
     __table_args__ = (
         CheckConstraint(
             "(section_id IS NOT NULL) OR (groupe_id IS NOT NULL)",
@@ -78,43 +77,43 @@ class Seance(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     version_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("versions_emploi_du_temps.id", ondelete="CASCADE"),
+        ForeignKey("version_emploi_du_temps.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     module_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("modules.id", ondelete="RESTRICT"),
+        ForeignKey("module.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
     enseignant_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("enseignants.id", ondelete="SET NULL"),
+        ForeignKey("enseignant.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
     salle_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("salles.id", ondelete="SET NULL"),
+        ForeignKey("salle.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
     creneau_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("creneaux.id", ondelete="RESTRICT"),
+        ForeignKey("creneau.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )
     section_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("sections.id", ondelete="CASCADE"),
+        ForeignKey("section.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
     )
     groupe_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("groupes.id", ondelete="CASCADE"),
+        ForeignKey("groupe.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
     )
@@ -145,62 +144,3 @@ class Seance(Base):
         "VersionEmploiDuTemps",
         back_populates="seances",
     )
-    notifications: Mapped[list["Notification"]] = relationship(
-        "Notification",
-        back_populates="seance",
-    )
-
-
-class Indisponibilite(Base):
-    __tablename__ = "indisponibilites"
-    __table_args__ = (
-        CheckConstraint("date_fin >= date_debut", name="ck_indisponibilite_dates_coherentes"),
-    )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    enseignant_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey("enseignants.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    date_debut: Mapped[date] = mapped_column(Date, nullable=False, index=True)
-    date_fin: Mapped[date] = mapped_column(Date, nullable=False, index=True)
-    motif: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    validee: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-
-
-class Notification(Base):
-    __tablename__ = "notifications"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    destinataire_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey("utilisateurs.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    seance_id: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("seances.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    type_evenement: Mapped[TypeEvenement] = mapped_column(
-        Enum(
-            TypeEvenement,
-            name="type_evenement",
-            values_callable=lambda obj: [e.value for e in obj],
-        ),
-        nullable=False,
-        index=True,
-    )
-    message: Mapped[str] = mapped_column(Text, nullable=False)
-    lue: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
-    date_envoi: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-    )
-
-    seance: Mapped["Seance | None"] = relationship("Seance", back_populates="notifications")
