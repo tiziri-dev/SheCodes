@@ -1,27 +1,12 @@
-from typing import TYPE_CHECKING
-
-from sqlalchemy import (
-    CheckConstraint,
-    Enum,
-    Float,
-    ForeignKey,
-    Integer,
-    JSON,
-    String,
-    Time,
-    UniqueConstraint,
-)
+from sqlalchemy import CheckConstraint, Enum, Float, ForeignKey, Integer, JSON, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.enums import Cycle, TypeSalle
-from app.models.utilisateur import Base
+from app.models.utilisateurs import Base, Etudiant
 
-if TYPE_CHECKING:
-    from app.models.indisponibilite import Indisponibilite
-    from app.models.utilisateur import Etudiant
 
 class Promotion(Base):
-    __tablename__ = "promotion"
+    __tablename__ = "promotions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
@@ -45,7 +30,7 @@ class Promotion(Base):
 
 
 class Section(Base):
-    __tablename__ = "section"
+    __tablename__ = "sections"
     __table_args__ = (
         UniqueConstraint("promotion_id", "code", name="uq_section_promotion_code"),
         CheckConstraint("effectif > 0", name="ck_section_effectif_positif"),
@@ -54,7 +39,7 @@ class Section(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     promotion_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("promotion.id", ondelete="CASCADE"),
+        ForeignKey("promotions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -70,7 +55,7 @@ class Section(Base):
 
 
 class Groupe(Base):
-    __tablename__ = "groupe"
+    __tablename__ = "groupes"
     __table_args__ = (
         UniqueConstraint("section_id", "code", name="uq_groupe_section_code"),
         CheckConstraint("effectif > 0", name="ck_groupe_effectif_positif"),
@@ -79,7 +64,7 @@ class Groupe(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     section_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("section.id", ondelete="CASCADE"),
+        ForeignKey("sections.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -91,7 +76,7 @@ class Groupe(Base):
 
 
 class Salle(Base):
-    __tablename__ = "salle"
+    __tablename__ = "salles"
     __table_args__ = (
         UniqueConstraint("numero", "bloc", name="uq_salle_numero_bloc"),
         CheckConstraint("capacite > 0", name="ck_salle_capacite_positive"),
@@ -114,7 +99,7 @@ class Salle(Base):
 
 
 class Creneau(Base):
-    __tablename__ = "creneau"
+    __tablename__ = "creneaux"
     __table_args__ = (
         UniqueConstraint("jour_semaine", "heure_debut", "heure_fin", name="uq_creneau_jour_horaire"),
         CheckConstraint("heure_fin > heure_debut", name="ck_creneau_heure_fin_apres_debut"),
@@ -125,14 +110,9 @@ class Creneau(Base):
     heure_debut: Mapped[object] = mapped_column(Time, nullable=False)
     heure_fin: Mapped[object] = mapped_column(Time, nullable=False)
 
-    indisponibilites: Mapped[list["Indisponibilite"]] = relationship(
-        "Indisponibilite",
-        back_populates="creneau",
-    )
-
 
 class Module(Base):
-    __tablename__ = "module"
+    __tablename__ = "modules"
     __table_args__ = (
         CheckConstraint("volume_horaire_prevu >= 0", name="ck_module_volume_horaire_positif"),
     )
