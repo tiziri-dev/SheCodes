@@ -3,7 +3,8 @@ from sqlalchemy import select
 from app.database import Base, SessionLocal, engine
 
 # 1. On force le chargement de TOUS les modèles d'Alyssa
-import app.models 
+
+from app.models.referentiels import Groupe
 from app.models.enums import RoleUtilisateur
 from app.models.utilisateur import Utilisateur
 from app.security import hash_password

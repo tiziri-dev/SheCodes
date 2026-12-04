@@ -16,7 +16,7 @@ from app.models.referentiels import (
     Salle,
     Section,
 )
-from app.models.utilisateurs import (
+from app.models.utilisateur import (
     Admin,
     Enseignant,
     Etudiant,
