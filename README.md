@@ -1,23 +1,35 @@
-# SheCodes — Gestion des Emplois du Temps
+# SheCodes — Gestion des emplois du temps du département
 
-Application web de planification des emplois du temps universitaires avec détection automatique des conflits (salle, enseignant, groupe, capacité, indisponibilité).
+Mini-projet DevOps — Université de Béjaïa — Thème 1
 
-## Structure du projet
-- `app/` : Code de l'application (modèles, logique métier, routes API, pages HTML)
-- `tests/` : Tests automatisés (`pytest`)
-- `docs/` : Documents de référence de l'équipe
+## 👥 Équipe
+- Roubache Alyssa — Backend Core & Base de données
+- Kerkadi Tiziri — DevOps / CI-CD
+- Hammad Malak Nour El Houda — Frontend & Tests
+- Ziani Yasmine — Sécurité, Docs & Observabilité
 
-## Installation et lancement
-1. Créer et activer l'environnement virtuel :
-   python3 -m venv .venv
-   source .venv/bin/activate
-2. Installer les dépendances :
-   pip install -r requirements.txt
-3. Configurer les variables d'environnement :
-   cp .env.example .env
-4. Lancer le serveur :
-   uvicorn app.main:app --reload
+## 🎯 Objectif
+Application web de gestion d'emplois du temps (cours, TD, TP) avec détection automatique de conflits.
 
-## Règles Git
-- Ne jamais coder directement sur `main`.
-- Créer une branche par tâche (`feat/...`) avant de coder.
+## 🏗️ Architecture
+[Frontend Jinja2/JS] → [FastAPI] → [PostgreSQL] → [GitHub Actions] → [Docker Hub] → [Docker Compose]
+
+## 🚀 Installation locale
+git clone https://github.com/tiziri-dev/SheCodes.git
+cd SheCodes
+cp .env.example .env
+docker compose up -d
+
+## 🔐 Sécurité
+- Auth JWT + rôles
+- Aucun secret dans le repo
+- Sauvegarde DB : scripts/backup_db.sh
+
+## 📊 Observabilité
+- Logs JSON
+- Route /health
+- Indicateur : occupation des salles
+
+## 📚 Documentation
+- API : docs/API.md
+- Manuel : docs/USER_MANUAL.md
