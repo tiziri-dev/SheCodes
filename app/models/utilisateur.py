@@ -9,10 +9,10 @@ if TYPE_CHECKING:
     from app.models.indisponibilite import Indisponibilite
     from app.models.notification import Notification
     from app.models.referentiels import Groupe
+    from app.database import Base 
 
 
-class Base(DeclarativeBase):
-    pass
+
 
 
 class Utilisateur(Base):
