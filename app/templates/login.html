@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SheCodes - Connexion</title>
+    <title>Gestion des Emplois du Temps - Connexion</title>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-body: #f1f5f9; /* Gris perle */
+            --bg-body: #f1f5f9;
             --card-bg: #ffffff;
-            --primary: #0f172a; /* Bleu marine très profond */
-            --primary-accent: #3b82f6; /* Bleu éclatant */
+            --primary: #0f172a;
+            --primary-accent: #3b82f6;
             --text-main: #1e293b;
             --text-muted: #64748b;
             --border: #e2e8f0;
@@ -37,6 +37,7 @@
             width: 100%;
             max-width: 900px;
             min-height: 550px;
+            position: relative;
         }
 
         /* Partie gauche : Bleu marine élégant */
@@ -65,17 +66,28 @@
 
         .login-left h1 {
             font-family: 'Playfair Display', serif;
-            font-size: 42px;
+            font-size: 38px;
             margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+            line-height: 1.2;
+        }
+
+        .login-left p {
+            font-size: 15px;
+            color: #cbd5e1;
+            line-height: 1.6;
             position: relative;
             z-index: 1;
         }
 
-        .login-left p {
-            font-size: 16px;
-            color: #cbd5e1;
-            line-height: 1.6;
-            position: relative;
+        /* Mention de l'équipe discrète en bas à gauche */
+        .team-mention {
+            position: absolute;
+            bottom: 20px;
+            left: 50px;
+            font-size: 11px;
+            color: #94a3b8;
             z-index: 1;
         }
 
@@ -149,6 +161,7 @@
         @media (max-width: 768px) {
             .login-container { flex-direction: column; }
             .login-left { padding: 40px 30px; text-align: center; }
+            .team-mention { position: static; margin-top: 20px; text-align: center; }
             .login-right { padding: 40px 30px; }
         }
     </style>
@@ -156,8 +169,10 @@
 <body>
     <div class="login-container">
         <div class="login-left">
-            <h1>SheCodes</h1>
-            <p>La plateforme intelligente pour la gestion des emplois du temps universitaires. Planifiez sans conflits, collaborez en toute simplicité.</p>
+            <h1>Plateforme de Gestion des Emplois du Temps</h1>
+            <p>Département d'Informatique<br>Université de Béjaïa</p>
+            
+            <div class="team-mention">Projet DevOps - Équipe SheCodes</div>
         </div>
         <div class="login-right">
             <h2>Connexion</h2>
