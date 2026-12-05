@@ -4,6 +4,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from app.models.enums import RoleUtilisateur
 
 
+
 from app.database import Base
 
 

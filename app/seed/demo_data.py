@@ -1,5 +1,5 @@
 from app.database import SessionLocal
-from app.models.utilisateurs import Utilisateur, Admin
+from app.models.utilisateur import Utilisateur, Admin
 from app.security import hash_password
 from app.models.enums import RoleUtilisateur
 
