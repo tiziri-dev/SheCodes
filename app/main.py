@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401
-from app.database import get_db
+from app.database import Base, engine, get_db
 from app.models.utilisateur import Utilisateur
 from app.observability import configure_logging, count_request, snapshot_counts
 from app.security import get_current_user, jwt_secret, require_role
@@ -29,6 +29,7 @@ START_TIME = time.monotonic()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     jwt_secret()
+    Base.metadata.create_all(bind=engine)
     yield
 
 
