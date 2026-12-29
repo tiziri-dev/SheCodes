@@ -1,7 +1,7 @@
 from datetime import date, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -10,18 +10,23 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.enums import StatutSeance, StatutVersion, TypeEvenement, TypeSeance
-from app.models.utilisateurs import Base
+from app.database import Base
+from app.models.enums import StatutSeance, StatutVersion, TypeSeance
+
+if TYPE_CHECKING:
+    from app.models.notification import Notification
 
 
 class VersionEmploiDuTemps(Base):
     __tablename__ = "versions_emploi_du_temps"
     __table_args__ = (
         CheckConstraint("numero_version > 0", name="ck_version_edt_numero_positif"),
+        UniqueConstraint("promotion_id", "numero_version", name="uq_version_promotion_numero"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -149,58 +154,3 @@ class Seance(Base):
         "Notification",
         back_populates="seance",
     )
-
-
-class Indisponibilite(Base):
-    __tablename__ = "indisponibilites"
-    __table_args__ = (
-        CheckConstraint("date_fin >= date_debut", name="ck_indisponibilite_dates_coherentes"),
-    )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    enseignant_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey("enseignants.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    date_debut: Mapped[date] = mapped_column(Date, nullable=False, index=True)
-    date_fin: Mapped[date] = mapped_column(Date, nullable=False, index=True)
-    motif: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    validee: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-
-
-class Notification(Base):
-    __tablename__ = "notifications"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    destinataire_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey("utilisateurs.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    seance_id: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("seances.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    type_evenement: Mapped[TypeEvenement] = mapped_column(
-        Enum(
-            TypeEvenement,
-            name="type_evenement",
-            values_callable=lambda obj: [e.value for e in obj],
-        ),
-        nullable=False,
-        index=True,
-    )
-    message: Mapped[str] = mapped_column(Text, nullable=False)
-    lue: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
-    date_envoi: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-    )
-
-    seance: Mapped["Seance | None"] = relationship("Seance", back_populates="notifications")
