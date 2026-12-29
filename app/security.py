@@ -22,7 +22,7 @@ ALLOWED_ROLES: tuple[str, ...] = tuple(role.value for role in RoleUtilisateur)
 
 def _get_secret_key() -> str:
     try:
-        from config import settings  # type: ignore
+        from app.config import settings  # type: ignore
 
         secret = getattr(settings, "SECRET_KEY", None) or os.getenv("JWT_SECRET", "")
     except Exception:

@@ -25,13 +25,16 @@ logger = logging.getLogger("shecodes.http")
 TEMPLATES = Path(__file__).parent / "templates"
 START_TIME = time.monotonic()
 
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     jwt_secret()
     yield
 
+
 app = FastAPI(title="SheCodes EDT", lifespan=lifespan)
 app.include_router(auth_router)
+
 
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
@@ -44,24 +47,50 @@ async def log_requests(request: Request, call_next):
         logger.exception("request_failed method=%s path=%s", request.method, request.url.path)
         raise
     count_request(status_code)
-    logger.info("request method=%s path=%s status=%s duration_ms=%.1f", request.method, request.url.path, status_code, (time.monotonic() - started) * 1000)
+    logger.info(
+        "request method=%s path=%s status=%s duration_ms=%.1f",
+        request.method,
+        request.url.path,
+        status_code,
+        (time.monotonic() - started) * 1000,
+    )
     return response
+
+
+@app.middleware("http")
+async def csrf_protection(request: Request, call_next):
+    # Les routes d'auth (login/logout) ne sont pas soumises au CSRF
+    if request.url.path.startswith("/auth/"):
+        return await call_next(request)
+
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        if "access_token" in request.cookies and "authorization" not in request.headers:
+            csrf_cookie = request.cookies.get("csrf_token")
+            csrf_header = request.headers.get("X-CSRF-Token")
+            if not csrf_cookie or not csrf_header or csrf_cookie != csrf_header:
+                raise HTTPException(status_code=403, detail="CSRF token invalide")
+    return await call_next(request)
+
 
 @app.get("/", include_in_schema=False)
 def home():
     return RedirectResponse("/login")
 
+
 @app.get("/login", include_in_schema=False)
 def login_page():
     return FileResponse(TEMPLATES / "login.html")
+
 
 @app.get("/dashboard", include_in_schema=False)
 def dashboard(_user: Utilisateur = Depends(get_current_user)):
     return FileResponse(TEMPLATES / "dashboard.html")
 
+
 @app.get("/health", tags=["observability"])
 def health():
     return {"status": "ok"}
+
 
 @app.get("/ready", tags=["observability"])
 def ready(db: Session = Depends(get_db)):
@@ -72,6 +101,10 @@ def ready(db: Session = Depends(get_db)):
         raise HTTPException(status_code=503, detail="Base indisponible") from None
     return {"status": "ok", "database": "ok"}
 
+
 @app.get("/metrics", tags=["observability"])
 def metrics(_user: Utilisateur = Depends(require_role("admin"))):
-    return {"uptime_seconds": round(time.monotonic() - START_TIME, 1), "http_requests_by_status": snapshot_counts()}
+    return {
+        "uptime_seconds": round(time.monotonic() - START_TIME, 1),
+        "http_requests_by_status": snapshot_counts(),
+    }
