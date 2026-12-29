@@ -1,11 +1,13 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Boolean, Enum, Float, ForeignKey, Integer, JSON, String
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-
-from app.models.enums import RoleUtilisateur
-
-
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.models.enums import RoleUtilisateur
+
+if TYPE_CHECKING:
+    from app.models.referentiels import Groupe
 
 
 class Utilisateur(Base):
