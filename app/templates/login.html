@@ -7,10 +7,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-body: #f1f5f9;
+            --bg-body: #f1f5f9; /* Gris perle */
             --card-bg: #ffffff;
-            --primary: #0f172a;
-            --primary-accent: #3b82f6;
+            --primary: #0f172a; /* Bleu marine très profond */
+            --primary-accent: #3b82f6; /* Bleu éclatant */
             --text-main: #1e293b;
             --text-muted: #64748b;
             --border: #e2e8f0;
@@ -37,7 +37,6 @@
             width: 100%;
             max-width: 900px;
             min-height: 550px;
-            position: relative;
         }
 
         /* Partie gauche : Bleu marine élégant */
@@ -66,7 +65,7 @@
 
         .login-left h1 {
             font-family: 'Playfair Display', serif;
-            font-size: 38px;
+            font-size: 36px; /* Réduit légèrement pour que le titre rentre bien */
             margin-bottom: 20px;
             position: relative;
             z-index: 1;
@@ -74,20 +73,10 @@
         }
 
         .login-left p {
-            font-size: 15px;
+            font-size: 16px;
             color: #cbd5e1;
             line-height: 1.6;
             position: relative;
-            z-index: 1;
-        }
-
-        /* Mention de l'équipe discrète en bas à gauche */
-        .team-mention {
-            position: absolute;
-            bottom: 20px;
-            left: 50px;
-            font-size: 11px;
-            color: #94a3b8;
             z-index: 1;
         }
 
@@ -161,7 +150,6 @@
         @media (max-width: 768px) {
             .login-container { flex-direction: column; }
             .login-left { padding: 40px 30px; text-align: center; }
-            .team-mention { position: static; margin-top: 20px; text-align: center; }
             .login-right { padding: 40px 30px; }
         }
     </style>
@@ -169,10 +157,9 @@
 <body>
     <div class="login-container">
         <div class="login-left">
+            <!-- Nouveau titre et texte -->
             <h1>Plateforme de Gestion des Emplois du Temps</h1>
             <p>Département d'Informatique<br>Université de Béjaïa</p>
-            
-            <div class="team-mention">Projet DevOps - Équipe SheCodes</div>
         </div>
         <div class="login-right">
             <h2>Connexion</h2>
@@ -186,7 +173,7 @@
                     <input type="password" id="password" placeholder="••••••••" required>
                 </div>
                 <button type="submit" id="submitBtn">Se connecter</button>
-                <div class="error" id="error"></div>
+                <div class="error" id="error" role="alert"></div>
             </form>
         </div>
     </div>
@@ -194,8 +181,39 @@
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('submitBtn');
+            const error = document.getElementById('error');
+            btn.disabled = true;
             btn.textContent = 'Connexion...';
-            setTimeout(() => { window.location.href = '/dashboard'; }, 800);
+            error.textContent = '';
+            try {
+                const body = new URLSearchParams({
+                    username: document.getElementById('email').value,
+                    password: document.getElementById('password').value
+                });
+                // On envoie la requête avec "credentials: same-origin" pour accepter le cookie
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body,
+                    credentials: 'same-origin' 
+                });
+                if (!response.ok) {
+                    error.textContent = 'Email ou mot de passe incorrect.';
+                    return;
+                }
+                // On récupère la réponse (qui contient le token)
+                const data = await response.json();
+                // On sauvegarde le token dans le navigateur
+                localStorage.setItem('token', data.access_token);
+                
+                // On redirige vers le Dashboard
+                window.location.href = '/dashboard';
+            } catch (_) {
+                error.textContent = 'Serveur indisponible. Réessaie.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Se connecter';
+            }
         });
     </script>
 </body>
