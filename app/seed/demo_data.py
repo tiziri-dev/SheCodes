@@ -1,8 +1,8 @@
 import os
 from app.database import SessionLocal
-from app.models.utilisateur import Utilisateur, Admin
-from app.security import hash_password
 from app.models.enums import RoleUtilisateur
+from app.models.utilisateur import Admin, Utilisateur
+from app.security import hash_password
 
 
 def creer_utilisateurs_demo():

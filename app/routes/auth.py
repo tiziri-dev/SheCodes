@@ -4,6 +4,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 import os
+import secrets
 
 from app.database import get_db
 from app.models.utilisateur import Utilisateur
@@ -11,11 +12,14 @@ from app.security import create_token, get_current_user, require_role, verify_pa
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+IS_PROD = os.getenv("APP_ENV", "development") == "production"
+
 
 class Token(BaseModel):
     access_token: str
     token_type: str
     role: str
+    csrf_token: str
 
 
 class UtilisateurProfil(BaseModel):
@@ -52,20 +56,32 @@ def login(
 
     role_value = user.role.value if hasattr(user.role, "value") else str(user.role)
     access_token = create_token({"sub": str(user.id), "role": role_value})
+    csrf_token = secrets.token_urlsafe(32)
 
-    # Ajout du cookie HttpOnly (sécurité)
     response.set_cookie(
         key="access_token",
         value=access_token,
         httponly=True,
-        samesite="lax",
-        max_age=60 * 60,  # 1 heure
+        secure=IS_PROD,
+        samesite="strict",
+        max_age=60 * 60,
+        path="/",
+    )
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        secure=IS_PROD,
+        samesite="strict",
+        max_age=60 * 60,
+        path="/",
     )
 
     return {
         "access_token": access_token,
         "token_type": "bearer",
         "role": role_value,
+        "csrf_token": csrf_token,
     }
 
 
@@ -93,5 +109,18 @@ def admin_check(_user: Utilisateur = Depends(require_role("admin"))):
 
 @router.get("/logout")
 def logout(response: Response):
-    response.delete_cookie(key="access_token", samesite="lax")
+    response.delete_cookie(
+        key="access_token",
+        path="/",
+        secure=IS_PROD,
+        samesite="strict",
+        httponly=True,
+    )
+    response.delete_cookie(
+        key="csrf_token",
+        path="/",
+        secure=IS_PROD,
+        samesite="strict",
+        httponly=False,
+    )
     return {"status": "logged_out"}

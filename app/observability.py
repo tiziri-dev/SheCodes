@@ -12,7 +12,7 @@ from typing import Any
 
 def _get_log_level() -> str:
     try:
-        from config import settings  # type: ignore
+        from app.config import settings  # type: ignore
 
         level = getattr(settings, "LOG_LEVEL", None)
         if level:
