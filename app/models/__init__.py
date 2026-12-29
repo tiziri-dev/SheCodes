@@ -1,4 +1,5 @@
-# app/models/__init__.py
+"""Charge tous les modèles SQLAlchemy du projet SheCodes."""
+
 from app.models.enums import (
     Cycle,
     RoleUtilisateur,
@@ -8,14 +9,6 @@ from app.models.enums import (
     TypeSalle,
     TypeSeance,
 )
-from app.models.referentiels import (
-    Creneau,
-    Groupe,
-    Module,
-    Promotion,
-    Salle,
-    Section,
-)
 from app.models.utilisateur import (
     Admin,
     Enseignant,
@@ -24,3 +17,40 @@ from app.models.utilisateur import (
     Scolarite,
     Utilisateur,
 )
+from app.models.referentiels import (
+    Creneau,
+    Groupe,
+    Module,
+    Promotion,
+    Salle,
+    Section,
+)
+from app.models.planning import Seance, VersionEmploiDuTemps
+from app.models.indisponibilite import Indisponibilite
+from app.models.notification import Notification
+
+__all__ = [
+    "Admin",
+    "Creneau",
+    "Cycle",
+    "Enseignant",
+    "Etudiant",
+    "Groupe",
+    "Indisponibilite",
+    "Module",
+    "Notification",
+    "Promotion",
+    "ResponsableDepartement",
+    "RoleUtilisateur",
+    "Salle",
+    "Scolarite",
+    "Seance",
+    "Section",
+    "StatutSeance",
+    "StatutVersion",
+    "TypeEvenement",
+    "TypeSalle",
+    "TypeSeance",
+    "Utilisateur",
+    "VersionEmploiDuTemps",
+]

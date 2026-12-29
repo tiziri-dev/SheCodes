@@ -1,8 +1,13 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import CheckConstraint, Enum, Float, ForeignKey, Integer, JSON, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.database import Base
 from app.models.enums import Cycle, TypeSalle
-from app.models.utilisateur import Base, Etudiant
+
+if TYPE_CHECKING:
+    from app.models.utilisateur import Etudiant
 
 
 class Promotion(Base):
