@@ -47,3 +47,14 @@ Il est composé de deux grands jobs :
 
 ## 5. Conclusion
 La chaîne CI/CD est pleinement fonctionnelle. Elle garantit que chaque modification du code est testée, que les erreurs sont détectées avant la fusion, et que l'image Docker finale est toujours à jour sur Docker Hub.
+
+
+---
+
+## Preuve — Release intermédiaire (PR develop → main)
+
+- PR #XX relue par @Happyscloud
+- Checks verts : lint-and-test ✅, build ✅, push ✅
+- Merge sur `main` → publication Docker Hub automatique
+- Tags publiés : `latest`, `v1.0`, `<sha du commit>` (tag immuable)
+- Lien Docker Hub : https://hub.docker.com/r/tiziridev/shecodes-edt/tags
