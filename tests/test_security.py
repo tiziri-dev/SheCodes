@@ -9,8 +9,7 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401
 from app.database import Base, get_db
 from app.main import app
-from app.models.enums import RoleUtilisateur
-from app.models.utilisateur import Utilisateur
+from app.models.utilisateur import Admin, Etudiant, Utilisateur
 from app.security import create_token, hash_password, jwt_secret
 
 
@@ -26,31 +25,28 @@ def client(monkeypatch):
     session_factory = sessionmaker(bind=engine)
     with session_factory() as db:
         db.add_all([
-            Utilisateur(
+            Admin(
                 matricule="ADM-001",
                 nom="Admin",
                 prenom="Demo",
                 email="admin@univ-bejaia.dz",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
-                role=RoleUtilisateur.admin,
                 actif=True,
             ),
-            Utilisateur(
+            Etudiant(
                 matricule="ETU-001",
                 nom="Etudiant",
                 prenom="Demo",
                 email="etudiant@univ-bejaia.dz",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
-                role=RoleUtilisateur.etudiant,
                 actif=True,
             ),
-            Utilisateur(
+            Admin(
                 matricule="INA-001",
                 nom="Inactif",
                 prenom="Demo",
                 email="inactif@univ-bejaia.dz",
                 mot_de_passe_hash=hash_password("mot-de-passe-demo"),
-                role=RoleUtilisateur.admin,
                 actif=False,
             ),
         ])
@@ -109,7 +105,7 @@ def test_role_denied_and_allowed(client):
     )
     assert http.get("/auth/admin-check").status_code == 403
     assert http.get("/metrics").status_code == 403
-    
+
     # Un admin y a accès
     http.post(
         "/auth/login",

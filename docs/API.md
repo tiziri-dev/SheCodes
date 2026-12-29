@@ -15,3 +15,7 @@
 Exemples de codes : `401` identifiants ou jeton invalides, `403` rôle insuffisant, `503` base indisponible sur `/ready`.
 
 Le compteur de `/metrics` est gardé en mémoire : il repart à zéro au redémarrage. Il satisfait une première démonstration d'observabilité ; un système de métriques persistant reste à intégrer ensuite.
+
+## Protection CSRF
+
+Les mutations (`POST`, `PUT`, `PATCH`, `DELETE`) authentifiées par cookie doivent inclure le header `X-CSRF-Token` avec la valeur du cookie `csrf_token`. Les routes `/auth/*` en sont exemptées (login/logout).
