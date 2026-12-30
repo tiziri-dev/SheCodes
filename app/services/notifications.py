@@ -41,7 +41,12 @@ def generer_notifications(
         raise ValueError("Le message de notification ne peut pas être vide.")
 
     identifiants = list(cible_ids)
-    if any(type(identifiant) is not int or identifiant <= 0 for identifiant in identifiants):
+    if any(
+    not isinstance(identifiant, int)
+    or isinstance(identifiant, bool)
+    or identifiant <= 0
+    for identifiant in identifiants
+    ):
         raise ValueError("Les identifiants des destinataires doivent être positifs.")
 
     # Une personne ciblée plusieurs fois reçoit une seule notification.
