@@ -1,5 +1,4 @@
 import os
-
 from app.database import SessionLocal
 from app.models.enums import RoleUtilisateur
 from app.models.utilisateur import Admin, Utilisateur
@@ -9,26 +8,29 @@ from app.security import hash_password
 def creer_utilisateurs_demo():
     db = SessionLocal()
     try:
+        # Vérifier si l'admin existe déjà (idempotent)
         if db.query(Utilisateur).filter(Utilisateur.email == "admin@univ-bejaia.dz").first():
             print("L'admin existe déjà.")
             return
 
-        admin_password = os.getenv("SEED_ADMIN_PASSWORD")
-        if not admin_password:
-            raise RuntimeError(
-                "SEED_ADMIN_PASSWORD doit être défini dans l'environnement"
+        # Mot de passe depuis l'environnement (E14 : pas de mot de passe faible en dur)
+        password = os.getenv("DEMO_USER_PASSWORD")
+        if not password or len(password) < 12:
+            raise SystemExit(
+                "DEMO_USER_PASSWORD manquant ou trop court (>= 12 caracteres)"
             )
 
         admin = Admin(
             email="admin@univ-bejaia.dz",
-            mot_de_passe_hash=hash_password(admin_password),
+            mot_de_passe_hash=hash_password(password),
             nom="Admin",
             prenom="Super",
             matricule="ADM001",
+            role=RoleUtilisateur.admin,
         )
         db.add(admin)
         db.commit()
-        print("✅ Utilisateur admin@univ-bejaia.dz créé")
+        print("Admin admin@univ-bejaia.dz cree (mot de passe via DEMO_USER_PASSWORD)")
     finally:
         db.close()
 
