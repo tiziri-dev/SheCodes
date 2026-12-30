@@ -102,8 +102,10 @@ def import_csv(_user: Utilisateur = Depends(get_current_user)):
 @app.get("/profil", include_in_schema=False)
 def profil(_user: Utilisateur = Depends(get_current_user)):
     return FileResponse(TEMPLATES / "profil_enseignant.html")
-# =========================================
 
+@app.get("/parametres", include_in_schema=False)
+def parametres(_user: Utilisateur = Depends(get_current_user)):
+    return FileResponse(TEMPLATES / "parametres.html")
 
 @app.get("/health", tags=["observability"])
 def health():

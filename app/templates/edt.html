@@ -9,12 +9,12 @@
         :root { --bg:#f8fafc; --sidebar:#0f172a; --card:#fff; --primary:#3b82f6; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --conflict:#ef4444; --free:#22c55e; --warning:#f59e0b; }
         * { box-sizing:border-box; margin:0; padding:0; }
         body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
-       .sidebar { width: 250px; background: #0f172a; color: white; padding: 25px 15px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
-.sidebar .brand { font-size: 20px; font-weight: 700; margin-bottom: 35px; padding-left: 10px; line-height: 1.3; }
-.sidebar nav { display: flex; flex-direction: column; gap: 5px; }
-.sidebar nav a { color: #94a3b8; text-decoration: none; padding: 12px 15px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 12px; }
-.sidebar nav a:hover { color: white; background: rgba(255,255,255,0.05); }
-.sidebar nav a.active { background: #3b82f6; color: white; }
+        .sidebar { width: 250px; background: #0f172a; color: white; padding: 25px 15px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+        .sidebar .brand { font-size: 20px; font-weight: 700; margin-bottom: 35px; padding-left: 10px; line-height: 1.3; }
+        .sidebar nav { display: flex; flex-direction: column; gap: 5px; }
+        .sidebar nav a { color: #94a3b8; text-decoration: none; padding: 12px 15px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 12px; }
+        .sidebar nav a:hover { color: white; background: rgba(255,255,255,0.05); }
+        .sidebar nav a.active { background: #3b82f6; color: white; }
         .health-badge { display:flex; align-items:center; gap:8px; padding:10px 15px; margin:15px 0 5px 0; font-size:11px; color:#94a3b8; background:rgba(255,255,255,.03); border-radius:8px; }
         .health-dot { width:8px; height:8px; background:#22c55e; border-radius:50%; display:inline-block; }
         .health-dot.offline { background:#ef4444; }
@@ -22,6 +22,8 @@
         .user-avatar { width:35px; height:35px; background:#475569; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; }
         .user-info-text p { font-size:13px; font-weight:600; margin:0; }
         .user-info-text span { font-size:11px; color:#94a3b8; }
+        .logout-btn { margin-left:auto; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#94a3b8; width:32px; height:32px; border-radius:6px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+        .logout-btn:hover { background:rgba(239,68,68,0.15); color:#fca5a5; border-color:rgba(239,68,68,0.3); }
         .main-content { flex:1; padding:20px 30px; overflow-x:auto; }
         .top-bar { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:15px; flex-wrap:wrap; gap:10px; }
         .top-bar h1 { font-size:22px; font-weight:600; }
@@ -96,18 +98,20 @@
     <div class="sidebar">
         <div>
             <div class="brand">Gestion d'emploi du temps</div>
-           <nav id="sidebar-nav">
-    <a href="/dashboard" id="nav-dashboard">🏠 Tableau de bord</a>
-    <a href="/edt" class="active">📅 Emplois du temps</a>
-    <a href="/import" id="nav-import">📁 Import CSV</a>
-    <a href="/profil" id="nav-profil">👨‍🏫 Mon Profil</a>
-</nav>
+            <nav id="sidebar-nav">
+                <a href="/dashboard" id="nav-dashboard">🏠 Tableau de bord</a>
+                <a href="/edt" class="active" id="nav-edt">📅 Emplois du temps</a>
+                <a href="/import" id="nav-import">📁 Import CSV</a>
+                <a href="/parametres" id="nav-parametres">⚙️ Paramètres</a>
+                <a href="/profil" id="nav-profil">👨‍🏫 Mon Profil</a>
+            </nav>
         </div>
         <div>
             <div class="health-badge"><span class="health-dot" id="health-dot"></span><span id="health-text">Vérification API...</span></div>
             <div class="user-profile">
                 <div class="user-avatar" id="user-avatar">A</div>
                 <div class="user-info-text"><p id="user-name">Administration</p><span id="user-role">Département Info</span></div>
+                <button type="button" class="logout-btn" onclick="logout()" title="Se déconnecter">⏻</button>
             </div>
         </div>
     </div>
@@ -116,15 +120,22 @@
         <div class="top-bar">
             <div>
                 <h1 id="page-title">Créer / Modifier l'emploi du temps</h1>
-                <p id="page-subtitle">Département d'Informatique — Promotion 2026/2027</p>
+                <p id="page-subtitle">Département d'Informatique — Planning par version</p>
                 <div class="version-badge" id="version-badge">Version — chargement...</div>
             </div>
             <div class="top-actions" id="top-actions">
-                <button class="btn-action success" onclick="genererAutomatique()">⚡ Génération auto</button>
-                <button class="btn-action" onclick="exportICal()">📅 Exporter iCal</button>
-                <button class="btn-action" onclick="exportPDF()">📄 PDF</button>
-                <button class="btn-action" onclick="exportExcel()">📊 Excel</button>
-                <button class="btn-action primary" onclick="publishVersion()">✅ Publier</button>
+                <select class="btn-action" id="versionChoisie" style="display:none" onchange="changerVersion()" aria-label="Version"></select>
+                <select class="btn-action" id="promotionNouvelleVersion" style="display:none" aria-label="Promotion"></select>
+                <button class="btn-action success" id="btnBrouillon" style="display:none" onclick="nouvelleVersion()">+ Brouillon</button>
+                <button class="btn-action" onclick="changerSemaine(-1)" aria-label="Semaine précédente">‹</button>
+                <span id="semaineAffichee" class="btn-action"></span>
+                <button class="btn-action" onclick="changerSemaine(1)" aria-label="Semaine suivante">›</button>
+                <button class="btn-action" onclick="telecharger('ics')">📅 Exporter iCal</button>
+                <button class="btn-action" onclick="telecharger('pdf')">📄 PDF</button>
+                <button class="btn-action" onclick="telecharger('excel')">📊 Excel</button>
+                <button class="btn-action primary" id="btnValider" style="display:none" onclick="transitionVersion('valider')">✅ Valider</button>
+                <button class="btn-action" id="btnRouvrir" style="display:none" onclick="transitionVersion('rouvrir')">Rouvrir</button>
+                <button class="btn-action primary" id="btnPublier" style="display:none" onclick="transitionVersion('publier')">✅ Publier</button>
             </div>
         </div>
 
@@ -132,23 +143,8 @@
 
         <div class="edt-layout">
             <div class="calendar-container">
-                <div class="calendar-header">
-                    <div></div>
-                    <div>Lundi <span class="day-name">24/11</span></div>
-                    <div>Mardi <span class="day-name">25/11</span></div>
-                    <div>Mercredi <span class="day-name">26/11</span></div>
-                    <div>Jeudi <span class="day-name">27/11</span></div>
-                    <div>Vendredi <span class="day-name">28/11</span></div>
-                </div>
-                <div class="calendar-body" id="calendarBody">
-                    <div class="time-col">
-                        <div class="time-slot">08h - 10h</div>
-                        <div class="time-slot">10h - 12h</div>
-                        <div class="time-slot">12h - 14h</div>
-                        <div class="time-slot">14h - 16h</div>
-                        <div class="time-slot">16h - 18h</div>
-                    </div>
-                </div>
+                <div class="calendar-header"><div></div><div>Chargement du planning…</div></div>
+                <div class="calendar-body" id="calendarBody"></div>
             </div>
 
             <div class="side-panel">
@@ -156,7 +152,10 @@
                 <form onsubmit="event.preventDefault(); addSeance();" id="add-form">
                     <div class="form-group"><label>Module *</label><select id="formModule"></select></div>
                     <div class="form-group"><label>Enseignant *</label><select id="formEnseignant"></select></div>
+                    <div class="form-group"><label>Type de séance *</label><select id="formType"><option value="cours">Cours</option><option value="td">TD</option><option value="tp">TP</option><option value="rattrapage">Rattrapage</option></select></div>
+                    <div class="form-group"><label>Cible *</label><select id="formCible"><option value="groupe">Groupe</option><option value="section">Section</option></select></div>
                     <div class="form-group"><label>Groupe *</label><select id="formGroupe"></select></div>
+                    <div class="form-group" hidden><label>Section *</label><select id="formSection"></select></div>
                     <div class="form-group"><label>Salle *</label><select id="formSalle"></select></div>
                     <div style="display:flex; gap:8px;">
                         <div class="form-group" style="flex:1;"><label>Jour *</label><select id="formJour"></select></div>
@@ -173,9 +172,9 @@
                     <div id="volumeHoraire"></div>
                 </div>
                 <div class="volume-box">
-    <h4>🚫 Indisponibilités enseignants</h4>
-    <div id="indispoList"><div style="font-size:11px;color:var(--muted);">Aucune indisponibilité</div></div>
-</div>
+                    <h4>🚫 Indisponibilités enseignants</h4>
+                    <div id="indispoList"><div style="font-size:11px;color:var(--muted);">Aucune indisponibilité</div></div>
+                </div>
                 <div class="notif-box">
                     <h4>🔔 Notifications récentes</h4>
                     <div id="notifList"><div style="font-size:11px;color:var(--muted);">Aucune notification</div></div>
@@ -183,7 +182,7 @@
             </div>
 
             <div class="conflicts-panel">
-                <h3>⚠️ Conflits actifs <span class="conflict-count" id="conflictCountBadge">0</span></h3>
+                <h3>⚠️ Conflits actifs <span class="conflict-count" id="conflictCountBadge">—</span></h3>
                 <div id="conflictsList"></div>
             </div>
         </div>
@@ -192,421 +191,420 @@
     <div id="toast" class="toast"></div>
 
     <script>
-        // ===== COOKIE + API FETCH (CSRF) =====
-        function getCookie(name) {
-            const v = `; ${document.cookie}`;
-            const p = v.split(`; ${name}=`);
-            return p.length === 2 ? decodeURIComponent(p.pop().split(';').shift()) : null;
+        const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+        const ROLES_GESTION = ['admin','scolarite','responsable_departement'];
+        const ROLES_EDITION = ['admin','scolarite'];
+        const $ = id => document.getElementById(id);
+        let utilisateur = null, versions = [], version = null, seances = [];
+        let enseignants = [], salles = [], groupes = [], sections = [], modules = [], creneaux = [], promotions = [];
+        let semaine = debutSemaine(), apiDisponible = false, chargement = 0, requeteSuggestions = 0;
+        const gestion = () => ROLES_GESTION.includes(utilisateur?.role);
+        const edition = () => apiDisponible && ROLES_EDITION.includes(utilisateur?.role) && version?.statut === 'brouillon';
+        const libelle = (texte) => String(texte ?? '—');
+
+        function appliquerNav(role) {
+            const show=(id,ok)=>{const e=document.getElementById(id);if(e)e.style.display=ok?'':'none';};
+            show('nav-dashboard',['admin','scolarite','responsable_departement'].includes(role));
+            show('nav-edt',true);
+            show('nav-import',['admin','scolarite'].includes(role));
+            show('nav-parametres',role==='admin');
+            show('nav-profil',role==='enseignant');
+        }
+
+        async function logout() {
+            try { await fetch('/auth/logout', { credentials: 'same-origin' }); } catch {}
+            location.href = '/login';
+        }
+
+        function getCookie(nom) {
+            const entree = document.cookie.split('; ').find(c => c.startsWith(nom + '='));
+            return entree ? decodeURIComponent(entree.slice(nom.length + 1)) : null;
         }
 
         async function apiFetch(url, options = {}) {
             const method = (options.method || 'GET').toUpperCase();
-            const headers = { 'Accept': 'application/json', ...(options.headers || {}) };
+            const headers = { Accept:'application/json', ...(options.headers || {}) };
+            let body = options.body;
             if (['POST','PUT','PATCH','DELETE'].includes(method)) {
                 const csrf = getCookie('csrf_token');
                 if (csrf) headers['X-CSRF-Token'] = csrf;
             }
-            let body = options.body;
-            if (body && typeof body === 'object' && !(body instanceof FormData)) {
+            if (body != null && typeof body === 'object' && !(body instanceof FormData)) {
                 headers['Content-Type'] = 'application/json';
                 body = JSON.stringify(body);
             }
             const res = await fetch(url, { credentials:'same-origin', ...options, method, headers, body });
-            if (res.status === 401) { window.location.href = '/login'; throw new Error('Non authentifié'); }
+            if (res.status === 401) { location.href = '/login'; throw new Error('Session expirée'); }
             if (!res.ok) {
-                const txt = await res.text().catch(() => '');
-                const err = new Error(`Erreur ${res.status}`);
-                err.status = res.status; err.body = txt;
-                throw err;
+                const erreur = await res.json().catch(() => ({}));
+                const detail = erreur.detail ?? erreur.conflits ?? erreur.conflicts ?? erreur.message;
+                const message = Array.isArray(detail) ? detail.map(x => typeof x === 'string' ? x : x.msg || JSON.stringify(x)).join(' · ') :
+                    typeof detail === 'string' ? detail : 'Erreur ' + res.status;
+                const err = new Error(message); err.status = res.status; throw err;
             }
-            return res.json();
+            return res.status === 204 ? null : res.json();
         }
 
-        // ===== ÉTAT =====
-        const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi'];
-        const CRENEAUX = ['08h - 10h','10h - 12h','12h - 14h','14h - 16h','16h - 18h'];
-        let CAPACITES_SALLES = {};
-        let EFFECTIFS_GROUPES = {};
-        let MODULES_DISPONIBLES = [];
-        let seances = [];
-        let nextId = 1;
-        let draggedSeanceId = null;
-        let USER = { role: 'admin', nom: 'Administration' };
-        let API_OK = false;
-        let VERSION_ACTIVE = null;
-        let INDISPONIBILITES = {};   // { "M. Dupont": [{jour:2, creneau:0}], ... }
-
-        const DEMO = {
-            salles: [{nom:'S1',capacite:30},{nom:'S2',capacite:25},{nom:'S3',capacite:40},{nom:'Labo 1',capacite:20}],
-            groupes: [{nom:'G1',effectif:30},{nom:'G2',effectif:25},{nom:'G3',effectif:40}],
-            enseignants: [{nom:'M. Dupont'},{nom:'Mme. Martin'},{nom:'M. Ali'},{nom:'Mme. Sarah'},{nom:'M. Yacine'}],
-            modules: [{nom:'Algorithmique',volume_prevu:20},{nom:'Base de données',volume_prevu:20},{nom:'Réseaux',volume_prevu:15},{nom:'Anglais',volume_prevu:10},{nom:'TP Web',volume_prevu:15}],
-            seances: [
-                {id:1,module:'Algorithmique',enseignant:'M. Dupont',groupe:'G1',salle:'S1',jour:0,creneau:0,couleur:'bg-blue'},
-                {id:2,module:'Réseaux',enseignant:'M. Ali',groupe:'G2',salle:'S3',jour:1,creneau:1,couleur:'bg-purple'},
-                {id:3,module:'Base de données',enseignant:'Mme. Martin',groupe:'G1',salle:'S2',jour:1,creneau:3,couleur:'bg-green'},
-                {id:4,module:'Base de données',enseignant:'Mme. Martin',groupe:'G2',salle:'S2',jour:2,creneau:0,couleur:'bg-green'},
-                {id:5,module:'Anglais',enseignant:'Mme. Sarah',groupe:'G1',salle:'S1',jour:2,creneau:2,couleur:'bg-orange'},
-                {id:6,module:'Algorithmique',enseignant:'M. Dupont',groupe:'G2',salle:'S1',jour:3,creneau:1,couleur:'bg-blue'},
-                {id:7,module:'TP Web',enseignant:'M. Yacine',groupe:'G1',salle:'Labo 1',jour:4,creneau:4,couleur:'bg-purple'}
-            ]
-        };
-
-        // ===== CHARGEMENT API + FALLBACK =====
-      async function loadAll() {
-    try {
-        const [me, ens, salles, groupes, creneaux, modules, seancesApi, version, indisposApi] = await Promise.all([
-            apiFetch('/auth/me').catch(() => null),
-            apiFetch('/api/referentiels/enseignants').catch(() => null),
-            apiFetch('/api/referentiels/salles').catch(() => null),
-            apiFetch('/api/referentiels/groupes').catch(() => null),
-            apiFetch('/api/referentiels/creneaux').catch(() => null),
-            apiFetch('/api/referentiels/modules').catch(() => null),
-            apiFetch('/api/seances').catch(() => null),
-            apiFetch('/api/versions/active').catch(() => null),
-            apiFetch('/api/indisponibilites').catch(() => null),
-        ]);
-
-        if (me) USER = { role: me.role || 'admin', nom: me.nom || me.email || 'Administration', groupe_nom: me.groupe_nom, enseignant_nom: me.enseignant_nom };
-
-        if (ens && salles && groupes && creneaux && modules && seancesApi) {
-            API_OK = true;
-            CAPACITES_SALLES = Object.fromEntries(salles.map(s => [s.nom, s.capacite]));
-            EFFECTIFS_GROUPES = Object.fromEntries(groupes.map(g => [g.nom, g.effectif]));
-            MODULES_DISPONIBLES = modules.map(m => ({ module: m.nom, volume_prevu: m.volume_prevu || 20, enseignant:'', groupe:'', salle:'', couleur:'bg-blue' }));
-            seances = seancesApi.map(s => ({
-                id: s.id, module: s.module_nom || s.module, enseignant: s.enseignant_nom || s.enseignant,
-                groupe: s.groupe_nom || s.groupe, salle: s.salle_nom || s.salle,
-                jour: s.jour, creneau: s.creneau, couleur: s.couleur || 'bg-blue',
-                enseignant_id: s.enseignant_id, salle_id: s.salle_id, groupe_id: s.groupe_id, creneau_id: s.creneau_id
-            }));
-            nextId = Math.max(0, ...seances.map(s => s.id)) + 1;
-            VERSION_ACTIVE = version;
-            fillSelects({ ens, salles, groupes, creneaux, modules });
-        } else {
-            applyEmpty();
+        function dateLocale(d = new Date()) {
+            return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
         }
-
-        // Charger les indisponibilités si l'API répond
-        INDISPONIBILITES = {};
-        if (Array.isArray(indisposApi)) {
-            indisposApi.forEach(i => {
-                const nom = i.enseignant_nom || i.enseignant || i.enseignant_id;
-                if (!nom) return;
-                if (!INDISPONIBILITES[nom]) INDISPONIBILITES[nom] = [];
-                INDISPONIBILITES[nom].push({ jour: i.jour, creneau: i.creneau });
-            });
+        function ajouterJours(iso, n) {
+            const d = new Date(iso + 'T12:00:00Z');
+            d.setUTCDate(d.getUTCDate() + n);
+            return d.toISOString().slice(0,10);
         }
-    } catch {
-        applyEmpty();
-    }
-    filterSeancesByRole();
-    renderGrid(); updateConflictsPanel(); updateSuggestions(); renderVolumeHoraire(); renderIndispos();
-    applyRoleRestrictions(); updateHeader(); checkHealth();
-}
-
-function applyEmpty() {
-    API_OK = false;
-    CAPACITES_SALLES = {};
-    EFFECTIFS_GROUPES = {};
-    MODULES_DISPONIBLES = [];
-    seances = [];
-    nextId = 1;
-    // Vider les selects
-    ['formModule','formEnseignant','formGroupe','formSalle'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = '<option value="">— API non disponible —</option>';
-    });
-    document.getElementById('formJour').innerHTML = JOURS.map((j,i) => `<option value="${i}">${j}</option>`).join('');
-    document.getElementById('formCreneau').innerHTML = CRENEAUX.map((c,i) => `<option value="${i}">${c}</option>`).join('');
-    showToast('⚠️ API non disponible — en attente du backend (A4/A5/A8)', 'warning');
-}
-        function fillSelects({ ens, salles, groupes, creneaux, modules }) {
-            const setOptions = (id, items, valueKey, labelFn) => {
-                const el = document.getElementById(id); if (!el) return;
-                el.innerHTML = items.map(i => `<option value="${i[valueKey]}">${labelFn(i)}</option>`).join('');
+        function nomJour(iso) { return JOURS[new Date(iso+'T12:00:00Z').getUTCDay()]; }
+        function debutSemaine(iso = dateLocale()) { return ajouterJours(iso, -new Date(iso+'T12:00:00Z').getUTCDay()); }
+        function afficherDate(iso) { return iso ? iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4) : '—'; }
+        function heure(h) { return String(h || '').slice(0,5); }
+        function construireParams(supplement = {}) {
+            const p = new URLSearchParams({ date_debut:semaine, date_fin:ajouterJours(semaine,6), ...supplement });
+            if (gestion() && version) p.set('version_id', version.id);
+            return p.toString();
+        }
+        function parId(liste, id) { return liste.find(x => x.id === Number(id)); }
+        function nomEnseignant(e) { return e ? [e.nom,e.prenom].filter(Boolean).join(' ') : '—'; }
+        function nomSalle(s) { return s ? [s.bloc,s.numero].filter(Boolean).join(' / ') : '—'; }
+        function nomGroupe(g) { const s = g && parId(sections,g.section_id); return g ? [s?.code,g.code].filter(Boolean).join(' / ') : '—'; }
+        function texte(tag, contenu, classe) {
+            const el = document.createElement(tag); el.textContent = libelle(contenu);
+            if (classe) el.className = classe; return el;
+        }
+        function detailSeance(s) {
+            const m = parId(modules,s.module_id), e = parId(enseignants,s.enseignant_id);
+            return {
+                module:s.module_nom || m?.intitule || s.intitule || 'Module ' + s.module_id,
+                enseignant:s.enseignant_nom || nomEnseignant(e),
+                cible:s.groupe_nom || (s.groupe_id ? nomGroupe(parId(groupes,s.groupe_id)) : s.section_nom || parId(sections,s.section_id)?.code || 'Section'),
+                salle:s.salle_nom || nomSalle(parId(salles,s.salle_id)),
             };
-            setOptions('formModule', modules, 'nom', m => m.nom);
-            setOptions('formEnseignant', ens, 'nom', e => e.nom);
-            setOptions('formGroupe', groupes, 'nom', g => `${g.nom} (${g.effectif} étudiants)`);
-            setOptions('formSalle', salles, 'nom', s => `${s.nom} (${s.capacite} places)`);
-            document.getElementById('formJour').innerHTML = JOURS.map((j,i) => `<option value="${i}">${j}</option>`).join('');
-            if (Array.isArray(creneaux) && typeof creneaux[0] === 'object') {
-                document.getElementById('formCreneau').innerHTML = creneaux.map(c => `<option value="${c.id}">${c.libelle || (c.debut + ' - ' + c.fin)}</option>`).join('');
-            } else {
-                document.getElementById('formCreneau').innerHTML = creneaux.map((c,i) => `<option value="${i}">${c}</option>`).join('');
+        }
+        function options(select, elements, valeur, label, choixVide = '— Sélectionner —') {
+            const ancien = select.value; select.replaceChildren();
+            if (choixVide !== null) { const opt = texte('option',choixVide); opt.value=''; select.append(opt); }
+            for (const item of elements) { const opt = texte('option',label(item)); opt.value=String(valeur(item)); select.append(opt); }
+            if ([...select.options].some(o => o.value === ancien)) select.value = ancien;
+        }
+        function afficherErreur(id, message) { $(id).replaceChildren(texte('div',message,'empty')); }
+        function showToast(msg,type='success') {
+            const t=$('toast'); t.textContent=msg; t.className='toast '+type+' show';
+            setTimeout(()=>t.classList.remove('show'),4000);
+        }
+        async function checkHealth() {
+            const dot=$('health-dot'), txt=$('health-text');
+            try { const res=await fetch('/health',{credentials:'same-origin'}); if(!res.ok)throw Error();
+                dot.classList.remove('offline');txt.textContent='API connectée · /health OK';
+            } catch { dot.classList.add('offline');txt.textContent='API injoignable'; }
+        }
+
+        async function loadAll() {
+            checkHealth();
+            try {
+                utilisateur = await apiFetch('/auth/me');
+                if (!utilisateur) throw new Error('Profil introuvable');
+                appliquerNav(utilisateur.role);
+                creneaux = await apiFetch('/api/referentiels/creneaux');
+                if (gestion()) {
+                    [enseignants,salles,groupes,sections,modules,promotions,versions] = await Promise.all([
+                        'enseignants','salles','groupes','sections','modules','promotions'
+                    ].map(n=>apiFetch('/api/referentiels/'+n)).concat(apiFetch('/api/versions')));
+                    version = versions.find(v=>ROLES_EDITION.includes(utilisateur.role) && v.statut==='brouillon') ||
+                        versions.find(v=>utilisateur.role==='responsable_departement' && v.statut==='brouillon') ||
+                        versions.find(v=>v.statut==='publiee') || versions[0] || null;
+                    renderVersions();
+                }
+                apiDisponible = true;
+                appliquerDroits();
+                await rechargerPlanning();
+                await chargerNotifications();
+            } catch (e) {
+                apiDisponible = false; appliquerDroits(); renderGrid();
+                showToast('⚠ API métier indisponible : '+e.message,'warning');
             }
         }
 
-        function filterSeancesByRole() {
-            if (USER.role === 'etudiant' && USER.groupe_nom) seances = seances.filter(s => s.groupe === USER.groupe_nom);
-            else if (USER.role === 'enseignant' && USER.enseignant_nom) seances = seances.filter(s => s.enseignant === USER.enseignant_nom);
+        function renderVersions() {
+            options($('versionChoisie'),versions.filter(v=>v.statut!=='archivee'),v=>v.id,v=>{
+                const p=parId(promotions,v.promotion_id);
+                return (p?.code || 'Promotion '+v.promotion_id)+' · V'+v.numero_version+' · '+v.statut;
+            });
+            $('versionChoisie').value=version ? version.id : '';
+        }
+        async function changerVersion() {
+            version = parId(versions,$('versionChoisie').value) || null;
+            appliquerDroits(); await rechargerPlanning();
+        }
+        async function actualiserVersions(id) {
+            versions=await apiFetch('/api/versions');
+            version=parId(versions,id) || null; renderVersions(); appliquerDroits();
+        }
+        async function nouvelleVersion() {
+            const p=Number($('promotionNouvelleVersion').value);
+            if (!p) return showToast('Sélectionnez une promotion','warning');
+            const source=version?.promotion_id===p && version.statut==='publiee' ? version.id : null;
+            try {
+                const cree=await apiFetch('/api/versions',{method:'POST',body:{promotion_id:p,version_source_id:source}});
+                await actualiserVersions(cree.id); await rechargerPlanning();
+                showToast('Brouillon créé');
+            } catch(e){showToast(e.message,'error');}
+        }
+        async function changerSemaine(n) {
+            semaine=ajouterJours(semaine,n*7);
+            await rechargerPlanning();
+        }
+
+        async function rechargerPlanning() {
+            const jeton=++chargement;
+            $('semaineAffichee').textContent=afficherDate(semaine)+' – '+afficherDate(ajouterJours(semaine,6));
+            try {
+                const data = gestion() && !version ? [] : await apiFetch('/api/seances?'+construireParams());
+                if(jeton!==chargement)return;
+                seances=Array.isArray(data)?data:[];
+                remplirFormulaire(); renderGrid(); appliquerDroits();
+                if (gestion() && version) {
+                    chargerConflits(jeton); chargerVolumes(jeton); chargerIndisponibilites(jeton);
+                    actualiserSuggestions();
+                } else {
+                    afficherErreur('volumeHoraire','Aucune version sélectionnée');
+                    afficherErreur('conflictsList','Aucune version sélectionnée');
+                }
+            } catch(e){
+                if(jeton!==chargement)return;
+                seances=[]; renderGrid(); showToast('Impossible de charger le planning : '+e.message,'error');
+            }
+        }
+
+        function remplirFormulaire() {
+            if (!gestion()) return;
+            const groupesVersion=groupes.filter(g=>parId(sections,g.section_id)?.promotion_id===version?.promotion_id);
+            options($('formModule'),modules,m=>m.id,m=>m.intitule);
+            options($('formEnseignant'),enseignants,e=>e.id,nomEnseignant);
+            options($('formGroupe'),groupesVersion,g=>g.id,g=>nomGroupe(g)+' ('+g.effectif+' étudiants)');
+            const sectionsVersion=sections.filter(s=>s.promotion_id===version?.promotion_id);
+            options($('formSection'),sectionsVersion,s=>s.id,s=>s.code+' ('+s.effectif+' étudiants)');
+            options($('formSalle'),salles,s=>s.id,s=>nomSalle(s)+' ('+s.capacite+' places)');
+            options($('promotionNouvelleVersion'),promotions,p=>p.id,p=>p.code);
+            const jours=JOURS.map((_,i)=>ajouterJours(semaine,i)).filter(j=>creneaux.some(c=>c.jour_semaine.toLowerCase()===nomJour(j)));
+            options($('formJour'),jours,j=>j,j=>nomJour(j)+' '+afficherDate(j),null);
+            remplirCreneaux();
+        }
+        function remplirCreneaux() {
+            const jour=$('formJour').value;
+            const possibilites=creneaux.filter(c=>jour && c.jour_semaine.trim().toLowerCase()===nomJour(jour));
+            options($('formCreneau'),possibilites,c=>c.id,c=>heure(c.heure_debut)+' – '+heure(c.heure_fin));
+        }
+        function choisirCible() {
+            const section=$('formCible').value==='section';
+            $('formGroupe').parentElement.hidden=section;
+            $('formSection').parentElement.hidden=!section;
+            actualiserSuggestions();
+        }
+        function lireFormulaire() {
+            const section=$('formCible').value==='section';
+            const d={
+                version_id:version?.id,module_id:Number($('formModule').value),
+                enseignant_id:Number($('formEnseignant').value), salle_id:Number($('formSalle').value),
+                groupe_id:section?null:Number($('formGroupe').value),
+                section_id:section?Number($('formSection').value):null,
+                creneau_id:Number($('formCreneau').value),date_seance:$('formJour').value,
+                type_seance:$('formType').value,
+            };
+            if (!d.version_id || !d.module_id || !d.enseignant_id || !d.salle_id || !d.creneau_id ||
+                !d.date_seance || !(d.groupe_id || d.section_id)) throw new Error('Complétez tous les champs obligatoires.');
+            return d;
+        }
+        async function addSeance() {
+            if(!edition())return showToast('Sélectionnez un brouillon modifiable.', 'warning');
+            try {
+                const donnees=lireFormulaire();
+                const verification=await apiFetch('/api/seances/check-conflicts',{method:'POST',body:donnees});
+                const conflits=verification.conflits ?? verification.conflicts ?? [];
+                if(conflits.length)throw new Error(conflits.join(' · '));
+                await apiFetch('/api/seances',{method:'POST',body:donnees});
+                await rechargerPlanning(); await chargerNotifications();showToast('Séance enregistrée');
+            }catch(e){showToast(e.message,'error');}
         }
 
         function renderGrid() {
-            const body = document.getElementById('calendarBody');
-            body.querySelectorAll('.day-col').forEach(el => el.remove());
-            for (let j = 0; j < 5; j++) {
-                const dayCol = document.createElement('div'); dayCol.className = 'day-col'; dayCol.dataset.jour = j;
-                for (let c = 0; c < 5; c++) {
-                    const cell = document.createElement('div'); cell.className = 'day-cell'; cell.dataset.jour = j; cell.dataset.creneau = c;
-                    cell.addEventListener('dragover', handleDragOver);
-                    cell.addEventListener('dragleave', handleDragLeave);
-                    cell.addEventListener('drop', handleDrop);
-                    const seance = seances.find(s => s.jour === j && s.creneau === c);
-                    if (seance) cell.appendChild(createCourseBlock(seance));
-                    dayCol.appendChild(cell);
-                }
-                body.appendChild(dayCol);
+            const header=document.querySelector('.calendar-header'), body=$('calendarBody');
+            header.replaceChildren(texte('div','')); body.replaceChildren();
+            const jours=JOURS.map((_,i)=>ajouterJours(semaine,i)).filter(j=>creneaux.some(c=>c.jour_semaine.trim().toLowerCase()===nomJour(j)));
+            const lignes=[...new Map(creneaux.map(c=>[heure(c.heure_debut)+'|'+heure(c.heure_fin),c])).keys()].sort();
+            const colonnes='60px repeat('+Math.max(jours.length,1)+', minmax(110px,1fr))';
+            header.style.gridTemplateColumns=colonnes; body.style.gridTemplateColumns=colonnes;
+            if(!jours.length){header.append(texte('div','Aucun créneau disponible'));return;}
+            for(const j of jours){
+                const h=texte('div',nomJour(j));h.append(texte('span',afficherDate(j),'day-name'));header.append(h);
+            }
+            const timeCol=texte('div','','time-col');body.append(timeCol);
+            const hauteurs=lignes.map(k=>Math.max(90,...jours.map(j=>{
+                const matches=creneaux.filter(c=>c.jour_semaine.trim().toLowerCase()===nomJour(j) &&
+                    heure(c.heure_debut)+'|'+heure(c.heure_fin)===k).map(c=>c.id);
+                return seances.filter(s=>s.date_seance===j && matches.includes(s.creneau_id)).length*85;
+            })));
+            lignes.forEach((k,i)=>{const t=texte('div',k.replace('|',' – '),'time-slot');t.style.height=hauteurs[i]+'px';timeCol.append(t);});
+            for(const j of jours){
+                const col=texte('div','','day-col');body.append(col);
+                lignes.forEach((k,i)=>{
+                    const cellule=texte('div','','day-cell');cellule.style.height=hauteurs[i]+'px';col.append(cellule);
+                    const c=creneaux.find(x=>x.jour_semaine.trim().toLowerCase()===nomJour(j) &&
+                        heure(x.heure_debut)+'|'+heure(x.heure_fin)===k);
+                    if(!c){cellule.style.background='#f8fafc';return;}
+                    if(edition()){
+                        cellule.addEventListener('dragover',e=>{e.preventDefault();cellule.classList.add('drag-over-free');});
+                        cellule.addEventListener('dragleave',()=>cellule.classList.remove('drag-over-free'));
+                        cellule.addEventListener('drop',e=>deplacerSeance(e,cellule,j,c.id));
+                    }
+                    for(const s of seances.filter(x=>x.date_seance===j && x.creneau_id===c.id && x.statut!=='annulee')){
+                        const d=detailSeance(s), couleurs={cours:'bg-blue',td:'bg-green',tp:'bg-purple',rattrapage:'bg-orange'};
+                        const bloc=texte('div','','course-block '+(couleurs[s.type_seance]||'bg-blue'));
+                        bloc.style.height='auto';bloc.style.minHeight='76px';bloc.style.marginBottom='4px';
+                        bloc.append(texte('h4',d.module),texte('p',d.cible+' – '+d.salle),texte('p',d.enseignant,'room'));
+                        bloc.draggable=edition();
+                        if(bloc.draggable){
+                            bloc.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(s.id));e.dataTransfer.effectAllowed='move';bloc.classList.add('dragging');});
+                            bloc.addEventListener('dragend',()=>bloc.classList.remove('dragging'));
+                        }
+                        cellule.append(bloc);
+                    }
+                });
             }
         }
-
-        function createCourseBlock(seance) {
-            const block = document.createElement('div');
-            block.className = `course-block ${seance.couleur || 'bg-blue'}`;
-            block.draggable = ['admin','administration','scolarite'].includes(USER.role);
-            block.dataset.id = seance.id;
-            const conflicts = detectConflictsLocal(seance, seance.id);
-            block.innerHTML = `<h4>${seance.module}</h4><p>${seance.groupe} - ${seance.salle}</p><p class="room">${seance.enseignant}</p>${conflicts.length ? `<span class="conflict-badge" title="${conflicts.join(' | ')}">⚠ ${conflicts.length}</span>` : ''}`;
-            if (block.draggable) { block.addEventListener('dragstart', handleDragStart); block.addEventListener('dragend', handleDragEnd); }
-            return block;
+        async function deplacerSeance(e,cellule,jour,creneauId){
+            e.preventDefault();cellule.classList.remove('drag-over-free');
+            const id=Number(e.dataTransfer.getData('text/plain'));
+            if(!edition()||!seances.some(s=>s.id===id))return;
+            try{
+                await apiFetch('/api/seances/'+id,{method:'PATCH',body:{date_seance:jour,creneau_id:creneauId}});
+                await rechargerPlanning();await chargerNotifications();showToast('Séance déplacée');
+            }catch(err){showToast(err.message,'error');}
         }
 
-        function handleDragStart(e) { draggedSeanceId = parseInt(e.target.dataset.id); e.target.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', e.target.dataset.id); }
-        function handleDragEnd(e) { e.target.classList.remove('dragging'); document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('drag-over-free','drag-over-conflict')); }
-        function handleDragOver(e) { e.preventDefault(); const cell = e.currentTarget; const seance = seances.find(s => s.id === draggedSeanceId); if (seance) { const test = { ...seance, jour: parseInt(cell.dataset.jour), creneau: parseInt(cell.dataset.creneau) }; const conflicts = detectConflictsLocal(test, seance.id); cell.classList.remove('drag-over-free','drag-over-conflict'); cell.classList.add(conflicts.length ? 'drag-over-conflict' : 'drag-over-free'); } }
-        function handleDragLeave(e) { e.currentTarget.classList.remove('drag-over-free','drag-over-conflict'); }
-
-        async function handleDrop(e) {
-            e.preventDefault();
-            const cell = e.currentTarget; cell.classList.remove('drag-over-free','drag-over-conflict');
-            const seanceId = parseInt(e.dataTransfer.getData('text/plain'));
-            const seance = seances.find(s => s.id === seanceId); if (!seance) return;
-            const newJour = parseInt(cell.dataset.jour), newCreneau = parseInt(cell.dataset.creneau);
-
-            if (API_OK && seance.id) {
-                try {
-                    await apiFetch(`/api/seances/${seance.id}`, { method:'PATCH', body:{ jour:newJour, creneau:newCreneau } });
-                    seance.jour = newJour; seance.creneau = newCreneau;
-                    pushNotification('salle', `✅ Cours déplacé vers ${JOURS[newJour]} ${CRENEAUX[newCreneau]}`);
-                } catch (err) {
-                    showToast('⚠ ' + (err.status === 409 ? 'Conflit : ' : 'Erreur : ') + (err.body || err.message), 'error');
-                    return;
+        async function chargerConflits(jeton) {
+            try {
+                const resultat=await apiFetch('/api/versions/'+version.id+'/conflits');
+                if(jeton!==chargement)return;
+                const liste=resultat.conflits ?? resultat.conflicts ?? [];
+                $('conflictsList').replaceChildren();
+                $('conflictCountBadge').textContent=String(liste.length);
+                $('conflictCountBadge').classList.toggle('ok',liste.length===0);
+                if(!liste.length)$('conflictsList').append(texte('div','Aucun conflit','no-conflicts'));
+                else for(const c of liste)$('conflictsList').append(texte('div',c,'conflict-item'));
+            }catch{if(jeton===chargement){$('conflictCountBadge').textContent='—';afficherErreur('conflictsList','Contrôle indisponible');}}
+        }
+        async function chargerVolumes(jeton){
+            try{
+                const d=await apiFetch('/api/dashboard?'+construireParams());
+                if(jeton!==chargement)return;
+                $('volumeHoraire').replaceChildren();
+                for(const m of d.volumes_modules || []){
+                    const ligne=texte('div','','volume-row');
+                    ligne.append(texte('span',m.intitule),texte('span',m.heures_planifiees+'h / '+m.volume_horaire_prevu+'h','ok'));
+                    $('volumeHoraire').append(ligne);
                 }
-            } else {
-                seance.jour = newJour; seance.creneau = newCreneau;
-                pushNotification('salle', `✅ Cours déplacé vers ${JOURS[newJour]} ${CRENEAUX[newCreneau]}`);
+            }catch{if(jeton===chargement)afficherErreur('volumeHoraire','Statistiques indisponibles');}
+        }
+        async function chargerIndisponibilites(jeton){
+            try{
+                const liste=await apiFetch('/api/indisponibilites?'+construireParams());
+                if(jeton!==chargement)return;
+                $('indispoList').replaceChildren();
+                for(const i of liste){
+                    const ligne=texte('div','','volume-row');
+                    const c=parId(creneaux,i.creneau_id);
+                    ligne.append(texte('span',i.enseignant_nom||nomEnseignant(parId(enseignants,i.enseignant_id))),
+                        texte('span',afficherDate(i.date_debut)+'–'+afficherDate(i.date_fin)+(c?' · '+heure(c.heure_debut):' · Journée')));
+                    $('indispoList').append(ligne);
+                }
+                if(!liste.length)afficherErreur('indispoList','Aucune indisponibilité déclarée');
+            }catch{if(jeton===chargement)afficherErreur('indispoList','Indisponibilités non chargées');}
+        }
+        async function actualiserSuggestions(){
+            const jeton=++requeteSuggestions;
+            if(!edition())return;
+            const groupe=parId(groupes,$('formGroupe').value), ens=$('formEnseignant').value, date=$('formJour').value;
+            if($('formCible').value==='section'||!groupe||!ens||!date){
+                afficherErreur('suggestionsList','Sélectionnez un groupe, un enseignant et un jour.');return;
             }
-            renderGrid(); updateConflictsPanel(); updateSuggestions(); renderVolumeHoraire();
-        }
-
-        function detectConflictsLocal(seance, excludeId = null) {
-    const conflicts = [];
-    if (seances.find(s => s.id !== excludeId && s.id !== seance.id && s.jour === seance.jour && s.creneau === seance.creneau && s.enseignant === seance.enseignant)) conflicts.push(`Enseignant ${seance.enseignant} déjà occupé`);
-    if (seances.find(s => s.id !== excludeId && s.id !== seance.id && s.jour === seance.jour && s.creneau === seance.creneau && s.salle === seance.salle)) conflicts.push(`Salle ${seance.salle} déjà occupée`);
-    if (seances.find(s => s.id !== excludeId && s.id !== seance.id && s.jour === seance.jour && s.creneau === seance.creneau && s.groupe === seance.groupe)) conflicts.push(`Groupe ${seance.groupe} déjà en cours`);
-    const cap = CAPACITES_SALLES[seance.salle] || 0, eff = EFFECTIFS_GROUPES[seance.groupe] || 0;
-    if (cap && eff && cap < eff) conflicts.push(`Salle ${seance.salle} trop petite`);
-
-    // Règle 5 : enseignant indisponible
-    const indispos = INDISPONIBILITES[seance.enseignant] || [];
-    if (indispos.some(i => i.jour === seance.jour && i.creneau === seance.creneau)) {
-        conflicts.push(`${seance.enseignant} indisponible`);
-    }
-
-    return conflicts;
-}
-
-        function updateConflictsPanel() {
-            const list = document.getElementById('conflictsList'), badge = document.getElementById('conflictCountBadge');
-            const all = []; seances.forEach(s => detectConflictsLocal(s, s.id).forEach(m => all.push({ seance:s, message:m })));
-            if (!all.length) { badge.textContent = '0'; badge.className = 'conflict-count ok'; list.innerHTML = '<div class="no-conflicts"><p>🎉 Aucun conflit détecté</p></div>'; return; }
-            badge.textContent = all.length; badge.className = 'conflict-count';
-            const seen = new Set(), unique = [];
-            all.forEach(c => { const k = [c.seance.id, c.message].sort().join('|'); if (!seen.has(k)) { seen.add(k); unique.push(c); } });
-            list.innerHTML = unique.map(c => {
-                let type='red', tag='Conflit';
-                if (c.message.includes('Enseignant')) { type='warning'; tag='Règle 1 · Enseignant'; }
-                else if (c.message.includes('Salle') && c.message.includes('occupée')) { type='red'; tag='Règle 2 · Salle'; }
-                else if (c.message.includes('Groupe')) { type='purple'; tag='Règle 3 · Groupe'; }
-                else if (c.message.includes('trop petite')) { type='green'; tag='Règle 4 · Capacité'; }
-                else if (c.message.includes('indisponible')) { type='warning'; tag='Indispo'; }
-                return `<div class="conflict-item ${type}"><span class="rule-tag">${tag}</span><div class="conflict-desc">${c.seance.module} (${c.seance.groupe})</div><div class="conflict-detail">${JOURS[c.seance.jour]} ${CRENEAUX[c.seance.creneau]} · ${c.message}</div></div>`;
-            }).join('');
-        }
-
-        function updateSuggestions() {
-            const list = document.getElementById('suggestionsList'), suggestions = [];
-            MODULES_DISPONIBLES.forEach(m => {
-                if (seances.some(s => s.module === m.module && s.groupe === m.groupe)) return;
-                for (let j = 0; j < 5; j++) for (let c = 0; c < 5; c++) {
-                    const test = { ...m, jour:j, creneau:c, id:-1 };
-                    if (!detectConflictsLocal(test, -1).length) { suggestions.push({ ...m, jour:j, creneau:c }); return; }
+            const params=new URLSearchParams({groupe_id:groupe.id,enseignant_id:ens,effectif:groupe.effectif,date_seance:date,version_id:version.id});
+            const m=parId(modules,$('formModule').value);if(m?.type_salle_requis)params.set('type_salle',m.type_salle_requis);
+            try{
+                const propositions=await apiFetch('/api/creneaux/disponibles?'+params);
+                if(jeton!==requeteSuggestions)return;
+                $('suggestionsList').replaceChildren();
+                for(const s of propositions.slice(0,5)){
+                    const bouton=texte('button','','suggestion-item');bouton.type='button';
+                    bouton.style.width='100%';bouton.style.textAlign='left';bouton.style.border='0';
+                    bouton.append(texte('strong',nomSalle(parId(salles,s.salle_id))),texte('small',afficherDate(s.date_seance)+' · '+heure(s.heure_debut)+' – '+heure(s.heure_fin)));
+                    bouton.addEventListener('click',()=>{$('formJour').value=s.date_seance;remplirCreneaux();$('formCreneau').value=s.creneau_id;$('formSalle').value=s.salle_id;showToast('Créneau sélectionné. Validez la séance.');});
+                    $('suggestionsList').append(bouton);
                 }
-            });
-            if (!suggestions.length) { list.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:8px;">✅ Tous les modules sont placés.</div>'; return; }
-            list.innerHTML = suggestions.slice(0,3).map(s => `<div class="suggestion-item" onclick="appliquerSuggestion(${s.jour},${s.creneau},'${s.module}','${s.enseignant}','${s.groupe}','${s.salle}','${s.couleur || 'bg-blue'}')"><strong>${s.module} (${s.groupe})</strong><small>📅 ${JOURS[s.jour]} · ${CRENEAUX[s.creneau]} · ${s.salle}</small></div>`).join('');
+                if(!propositions.length)afficherErreur('suggestionsList','Aucun créneau libre');
+            }catch{if(jeton===requeteSuggestions)afficherErreur('suggestionsList','Suggestions indisponibles');}
         }
-
-        function appliquerSuggestion(jour, creneau, module, enseignant, groupe, salle, couleur) {
-            seances.push({ id: nextId++, module, enseignant, groupe, salle, jour, creneau, couleur });
-            renderGrid(); updateConflictsPanel(); updateSuggestions(); renderVolumeHoraire();
-            pushNotification('seance', `✅ "${module}" ajouté ${JOURS[jour]} ${CRENEAUX[creneau]}`);
-        }
-
-        function genererAutomatique() {
-            const modulesAPlacer = MODULES_DISPONIBLES.filter(m => !seances.some(s => s.module === m.module && s.groupe === m.groupe));
-            if (!modulesAPlacer.length) { showToast('ℹ️ Tous les modules sont déjà placés', 'warning'); return; }
-            let placed = 0, failed = 0;
-            modulesAPlacer.forEach(m => {
-                const creneaux = []; for (let j=0;j<5;j++) for (let c=0;c<5;c++) creneaux.push({j,c});
-                creneaux.sort(() => Math.random() - 0.5);
-                let ok = false;
-                for (const {j,c} of creneaux) {
-                    const test = { ...m, jour:j, creneau:c, id:nextId };
-                    if (!detectConflictsLocal(test, -1).length) { seances.push({ ...test, id: nextId++ }); placed++; ok = true; break; }
+        async function chargerNotifications(){
+            try{
+                const liste=await apiFetch('/api/notifications');
+                $('notifList').replaceChildren();
+                for(const n of liste.slice(0,5)){
+                    const ligne=texte('div','','notif-item');
+                    ligne.append(texte('p',n.message),texte('small',String(n.date_envoi||'').slice(0,16).replace('T',' ')));
+                    if(!n.lue){
+                        const b=texte('button','Marquer comme lue','btn-action');b.type='button';
+                        b.addEventListener('click',async()=>{try{await apiFetch('/api/notifications/'+n.id+'/lue',{method:'PATCH'});await chargerNotifications();}catch(e){showToast(e.message,'error');}});
+                        ligne.append(b);
+                    }
+                    $('notifList').append(ligne);
                 }
-                if (!ok) failed++;
-            });
-            renderGrid(); updateConflictsPanel(); updateSuggestions(); renderVolumeHoraire();
-            showToast(placed ? `⚡ ${placed} séance(s) générée(s)${failed ? ` · ${failed} non placée(s)` : ''}` : `❌ Impossible de placer les ${failed} module(s)`, placed ? 'success' : 'error');
+                if(!liste.length)afficherErreur('notifList','Aucune notification');
+            }catch{afficherErreur('notifList','Notifications indisponibles');}
         }
-
-        async function addSeance() {
-            const module = document.getElementById('formModule').value;
-            const enseignant = document.getElementById('formEnseignant').value;
-            const groupe = document.getElementById('formGroupe').value;
-            const salle = document.getElementById('formSalle').value;
-            const jour = parseInt(document.getElementById('formJour').value);
-            const creneau = parseInt(document.getElementById('formCreneau').value);
-            const couleur = ['bg-blue','bg-green','bg-purple','bg-orange'][Math.floor(Math.random()*4)];
-            if (API_OK) {
-                try {
-                    const created = await apiFetch('/api/seances', { method:'POST', body:{ module, enseignant, groupe, salle, jour, creneau } });
-                    seances.push({ id: created.id, module, enseignant, groupe, salle, jour, creneau, couleur });
-                    nextId = Math.max(nextId, created.id + 1);
-                    pushNotification('seance', `✅ Séance "${module}" ajoutée`);
-                } catch (err) {
-                    showToast('⚠ ' + (err.status === 409 ? 'Conflit : ' : 'Erreur : ') + (err.body || err.message), 'error');
-                    return;
-                }
-            } else {
-                seances.push({ id: nextId++, module, enseignant, groupe, salle, jour, creneau, couleur });
-                pushNotification('seance', `✅ Séance "${module}" ajoutée`);
-            }
-            renderGrid(); updateConflictsPanel(); updateSuggestions(); renderVolumeHoraire();
+        async function transitionVersion(action){
+            if(!version)return;
+            try{
+                await apiFetch('/api/versions/'+version.id+'/'+action,{method:'POST'});
+                await actualiserVersions(version.id);await rechargerPlanning();await chargerNotifications();
+                showToast(action==='publier'?'Version publiée':action==='valider'?'Version validée':'Brouillon rouvert');
+            }catch(e){showToast(e.message,'error');}
         }
-
-        function renderVolumeHoraire() {
-            const c = document.getElementById('volumeHoraire'); if (!c) return;
-            const byModule = {}; seances.forEach(s => byModule[s.module] = (byModule[s.module] || 0) + 2);
-            c.innerHTML = MODULES_DISPONIBLES.map(m => {
-                const r = byModule[m.module] || 0, p = m.volume_prevu || 20;
-                return `<div class="volume-row"><span>${m.module}</span><span class="${r > p ? 'over' : 'ok'}">${r}h / ${p}h</span></div>`;
-            }).join('') || '<div style="font-size:11px;color:var(--muted);">Aucun module</div>';
+        async function telecharger(format){
+            if(gestion() && version?.statut!=='publiee')return showToast('Choisissez une version publiée.','warning');
+            try{
+                const res=await fetch('/api/exports/'+format+'?'+construireParams(),{credentials:'same-origin'});
+                if(res.status===401){location.href='/login';return;}
+                if(!res.ok)throw new Error('Export indisponible ('+res.status+')');
+                const blob=await res.blob(), url=URL.createObjectURL(blob), a=document.createElement('a');
+                a.href=url;a.download='emploi_du_temps.'+(format==='excel'?'xlsx':format);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+            }catch(e){showToast(e.message,'error');}
         }
-function renderIndispos() {
-    const c = document.getElementById('indispoList'); if (!c) return;
-    const entries = Object.entries(INDISPONIBILITES).flatMap(([nom, arr]) =>
-        arr.map(i => `<div class="volume-row"><span>${nom}</span><span>${JOURS[i.jour]} ${CRENEAUX[i.creneau]}</span></div>`)
-    );
-    c.innerHTML = entries.join('') || '<div style="font-size:11px;color:var(--muted);">Aucune indisponibilité</div>';
-}
-        const NOTIFS = [];
-        function pushNotification(type, message) {
-            NOTIFS.unshift({ type, message, date: new Date().toLocaleTimeString('fr-FR') });
-            renderNotifications(); showToast(message, type === 'annulation' ? 'error' : 'success');
+        function appliquerDroits(){
+            const administratif=gestion(), gestionnaire=ROLES_EDITION.includes(utilisateur?.role);
+            const masquer=(id,visible)=>{$(id).hidden=!visible;$(id).style.display=visible?'':'none';};
+            masquer('versionChoisie',administratif);
+            masquer('promotionNouvelleVersion',gestionnaire);
+            masquer('btnBrouillon',gestionnaire);
+            masquer('btnValider',utilisateur?.role==='responsable_departement'&&version?.statut==='brouillon');
+            masquer('btnPublier',gestionnaire&&version?.statut==='en_validation');
+            masquer('btnRouvrir',gestionnaire&&version?.statut==='en_validation');
+            $('add-form').style.display=edition()?'':'none';
+            document.querySelector('.side-panel h3').style.display=edition()?'':'none';
+            document.querySelector('.suggestions').style.display=edition()?'':'none';
+            document.querySelectorAll('.volume-box').forEach(el=>el.style.display=administratif?'':'none');
+            document.querySelector('.conflicts-panel').style.display=administratif?'':'none';
+            document.querySelector('.edt-layout').style.gridTemplateColumns=administratif?'':'1fr 300px';
+            appliquerNav(utilisateur?.role);
+            $('page-title').textContent=administratif?"Créer / Modifier l'emploi du temps":"Mon emploi du temps";
+            $('page-subtitle').textContent=administratif?'Département d’informatique':'Consultation des séances publiées';
+            $('user-name').textContent=utilisateur?.nom||'—';$('user-role').textContent=utilisateur?.role||'—';
+            $('user-avatar').textContent=(utilisateur?.nom||'?')[0].toUpperCase();
+            $('version-badge').textContent=version?'Version '+version.numero_version+' — '+version.statut:administratif?'Aucune version sélectionnée':'Version publiée';
         }
-        function renderNotifications() {
-            const c = document.getElementById('notifList'); if (!c) return;
-            if (!NOTIFS.length) { c.innerHTML = '<div style="font-size:11px;color:var(--muted);">Aucune notification</div>'; return; }
-            c.innerHTML = NOTIFS.slice(0,5).map(n => `<div class="notif-item">${n.message}<br><small style="color:var(--muted);">${n.date}</small></div>`).join('');
-        }
-
-    function applyRoleRestrictions() {
-    const canEdit = ['admin','administration','scolarite','responsable_departement'].includes(USER.role);
-
-    // Réinitialiser
-    ['nav-dashboard','nav-import','nav-profil'].forEach(id => {
-        const el = document.getElementById(id); if (el) el.style.display = '';
-    });
-
-    if (canEdit) {
-        // Admin / scolarité / responsable : pas de "Mon Profil" (c'est pour les enseignants)
-        const p = document.getElementById('nav-profil'); if (p) p.style.display = 'none';
-    } else {
-        // Étudiant / enseignant : masquer les panneaux d'édition
-        document.querySelectorAll('.btn-action, .btn-add-seance, .suggestion-item').forEach(el => el.style.display = 'none');
-        const sidePanel = document.querySelector('.side-panel'); if (sidePanel) sidePanel.style.display = 'none';
-        const conflictsPanel = document.querySelector('.conflicts-panel'); if (conflictsPanel) conflictsPanel.style.display = 'none';
-        const layout = document.querySelector('.edt-layout'); if (layout) layout.style.gridTemplateColumns = '1fr';
-
-        // Masquer dashboard + import pour les deux
-        const n = document.getElementById('nav-dashboard'); if (n) n.style.display = 'none';
-        const i = document.getElementById('nav-import'); if (i) i.style.display = 'none';
-
-        // Étudiant : pas de profil
-        if (USER.role === 'etudiant') {
-            const p = document.getElementById('nav-profil'); if (p) p.style.display = 'none';
-        }
-    }
-}
-
-        function updateHeader() {
-            const h1 = document.getElementById('page-title'), sub = document.getElementById('page-subtitle');
-            const uname = document.getElementById('user-name'), urole = document.getElementById('user-role');
-            const vb = document.getElementById('version-badge');
-            if (USER.role === 'etudiant') { h1.textContent = 'Emploi du temps — Groupe ' + (USER.groupe_nom || ''); sub.textContent = 'Consultation uniquement'; }
-            else if (USER.role === 'enseignant') { h1.textContent = 'Mes séances'; sub.textContent = 'Consultation uniquement'; }
-            else h1.textContent = "Créer / Modifier l'emploi du temps";
-            uname.textContent = USER.nom || 'Administration'; urole.textContent = USER.role || 'Département Info';
-            vb.textContent = VERSION_ACTIVE ? `✅ Version ${VERSION_ACTIVE.numero || '?'} — publiée le ${VERSION_ACTIVE.date_publication || '—'}` : '⚠️ Aucune version publiée';
-        }
-
-        async function checkHealth() {
-            const dot = document.getElementById('health-dot'), txt = document.getElementById('health-text');
-            try { const r = await fetch('/health'); if (r.ok) { dot.classList.remove('offline'); txt.textContent = 'API connectée · /health OK'; } else throw new Error(); }
-            catch { dot.classList.add('offline'); txt.textContent = 'API injoignable'; }
-        }
-
-        function exportICal() {
-            const pad = n => String(n).padStart(2,'0'), fmt = (y,m,d,h,mi) => `${y}${pad(m)}${pad(d)}T${pad(h)}${pad(mi)}00`;
-            const base = new Date(2026,10,24), hD = [8,10,12,14,16], hF = [10,12,14,16,18];
-            let ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SheCodes//EDT//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
-            seances.forEach(s => {
-                const d = new Date(base); d.setDate(base.getDate() + s.jour);
-                ics.push('BEGIN:VEVENT', `UID:seance-${s.id}@shecodes`, `DTSTAMP:${fmt(2026,11,4,12,0)}`,
-                    `DTSTART:${fmt(d.getFullYear(), d.getMonth()+1, d.getDate(), hD[s.creneau], 0)}`,
-                    `DTEND:${fmt(d.getFullYear(), d.getMonth()+1, d.getDate(), hF[s.creneau], 0)}`,
-                    `SUMMARY:${s.module} (${s.groupe})`, `LOCATION:${s.salle}`, `DESCRIPTION:Enseignant: ${s.enseignant}`, 'END:VEVENT');
-            });
-            ics.push('END:VCALENDAR');
-            const url = URL.createObjectURL(new Blob([ics.join('\r\n')], { type:'text/calendar;charset=utf-8' }));
-            const a = document.createElement('a'); a.href = url; a.download = 'emploi_du_temps.ics'; a.click(); URL.revokeObjectURL(url);
-            showToast('✅ iCal téléchargé', 'success');
-        }
-        function exportPDF() { showToast('📄 Impression...', 'warning'); setTimeout(() => window.print(), 300); }
-        function exportExcel() {
-            const headers = ['Jour','Créneau','Module','Enseignant','Groupe','Salle'];
-            const rows = seances.slice().sort((a,b) => a.jour - b.jour || a.creneau - b.creneau).map(s => [JOURS[s.jour], CRENEAUX[s.creneau], s.module, s.enseignant, s.groupe, s.salle]);
-            const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
-            const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8;' }));
-            const a = document.createElement('a'); a.href = url; a.download = 'emploi_du_temps.csv'; a.click(); URL.revokeObjectURL(url);
-            showToast('✅ CSV (Excel) téléchargé', 'success');
-        }
-        async function publishVersion() {
-            if (API_OK) { try { await apiFetch('/api/versions/publier', { method:'POST' }); showToast('✅ Version publiée', 'success'); } catch (err) { showToast('❌ ' + (err.body || err.message), 'error'); return; } }
-            else showToast('✅ Version publiée (démo)', 'success');
-            const vb = document.getElementById('version-badge'); if (vb) vb.textContent = "✅ Version publiée à l'instant";
-        }
-
-        function showToast(msg, type='success') {
-            const t = document.getElementById('toast');
-            t.textContent = msg; t.className = `toast ${type} show`;
-            setTimeout(() => t.classList.remove('show'), 4000);
-        }
-
-        document.addEventListener('DOMContentLoaded', loadAll);
+        document.addEventListener('DOMContentLoaded',()=>{
+            $('formCible').addEventListener('change',choisirCible);
+            $('formJour').addEventListener('change',()=>{remplirCreneaux();actualiserSuggestions();});
+            ['formGroupe','formEnseignant','formModule'].forEach(id=>$(id).addEventListener('change',actualiserSuggestions));
+            choisirCible();loadAll();
+        });
     </script>
 </body>
 </html>

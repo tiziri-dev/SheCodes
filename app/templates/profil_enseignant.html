@@ -9,8 +9,6 @@
         :root { --bg:#f8fafc; --sidebar:#0f172a; --card:#fff; --primary:#3b82f6; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --free:#22c55e; --conflict:#ef4444; --warning:#f59e0b; }
         * { box-sizing:border-box; margin:0; padding:0; }
         body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
-
-        /* Sidebar (identique à edt.html) */
         .sidebar { width:250px; background:#0f172a; color:#fff; padding:25px 15px; display:flex; flex-direction:column; justify-content:space-between; flex-shrink:0; }
         .sidebar .brand { font-size:20px; font-weight:700; margin-bottom:35px; padding-left:10px; line-height:1.3; }
         .sidebar nav { display:flex; flex-direction:column; gap:5px; }
@@ -24,17 +22,17 @@
         .user-avatar { width:35px; height:35px; background:#475569; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; }
         .user-info-text p { font-size:13px; font-weight:600; margin:0; }
         .user-info-text span { font-size:11px; color:#94a3b8; }
-
+        .logout-btn { margin-left:auto; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#94a3b8; width:32px; height:32px; border-radius:6px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+        .logout-btn:hover { background:rgba(239,68,68,0.15); color:#fca5a5; border-color:rgba(239,68,68,0.3); }
         .main { flex:1; padding:25px 35px; overflow-x:auto; }
         .top-bar { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
-        .top-bar h1 { font-size:24px; font-weight:600; }
+        .top-bar h1 { font-size:22px; font-weight:600; }
         .top-bar p { font-size:13px; color:var(--muted); margin-top:5px; }
         .top-actions { display:flex; gap:8px; }
         .btn { padding:8px 14px; border-radius:6px; border:1px solid var(--border); background:#fff; font-size:12px; font-weight:500; cursor:pointer; font-family:'Inter',sans-serif; }
         .btn:hover { border-color:var(--primary); color:var(--primary); }
         .btn.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
         .btn.primary:hover { background:#2563eb; color:#fff; }
-
         .info-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:20px; display:flex; align-items:center; gap:20px; }
         .info-avatar { width:60px; height:60px; border-radius:50%; background:#eff6ff; color:#3b82f6; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; }
         .info-text h2 { font-size:18px; font-weight:600; }
@@ -43,7 +41,6 @@
         .info-stats strong { color:var(--text); }
         .progress { width:160px; height:6px; background:#e2e8f0; border-radius:3px; margin-top:6px; overflow:hidden; }
         .progress-bar { height:100%; background:#f59e0b; }
-
         .layout { display:grid; grid-template-columns:1fr 320px; gap:20px; align-items:start; }
         .calendar { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
         .cal-header { display:grid; grid-template-columns:70px repeat(5,1fr); background:#f8fafc; border-bottom:1px solid var(--border); }
@@ -61,7 +58,6 @@
         .cell.course { cursor:not-allowed; background:#eff6ff; border-left:3px solid #3b82f6; }
         .cell.course .course-info { padding:6px; font-size:11px; color:#1e3a8a; }
         .cell.course .course-info strong { display:block; font-size:12px; }
-
         .side-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }
         .side-card h3 { font-size:14px; font-weight:600; margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:8px; }
         .indispo-item { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#f8fafc; border-radius:6px; margin-bottom:6px; font-size:12px; }
@@ -74,11 +70,9 @@
         .legend .box { width:12px; height:12px; border-radius:3px; border:1px solid var(--border); display:inline-block; }
         .legend .box.unavail { background:repeating-linear-gradient(45deg,#e2e8f0,#e2e8f0 3px,#f1f5f9 3px,#f1f5f9 6px); }
         .legend .box.course { background:#eff6ff; border-left:3px solid #3b82f6; }
-
         .toast { position:fixed; bottom:20px; right:20px; background:#1e293b; color:#fff; padding:12px 20px; border-radius:8px; font-size:13px; z-index:1000; opacity:0; transform:translateY(20px); transition:all .3s; }
         .toast.show { opacity:1; transform:translateY(0); }
         .toast.success { background:#16a34a; } .toast.error { background:#dc2626; } .toast.warning { background:#f59e0b; }
-
         @media (max-width:1000px) { .layout { grid-template-columns:1fr; } }
         @media (max-width:700px) { body { flex-direction:column; } .sidebar { width:100%; } }
     </style>
@@ -91,6 +85,7 @@
                 <a href="/dashboard" id="nav-dashboard">🏠 Tableau de bord</a>
                 <a href="/edt" id="nav-edt">📅 Emplois du temps</a>
                 <a href="/import" id="nav-import">📁 Import CSV</a>
+                <a href="/parametres" id="nav-parametres">⚙️ Paramètres</a>
                 <a href="/profil" class="active" id="nav-profil">👨‍🏫 Mon Profil</a>
             </nav>
         </div>
@@ -99,6 +94,7 @@
             <div class="user-profile">
                 <div class="user-avatar" id="user-avatar">—</div>
                 <div class="user-info-text"><p id="user-name">—</p><span id="user-role">—</span></div>
+                <button type="button" class="logout-btn" onclick="logout()" title="Se déconnecter">⏻</button>
             </div>
         </div>
     </div>
@@ -110,8 +106,8 @@
                 <p>Cliquez sur un créneau pour déclarer une indisponibilité. Les cours planifiés ne sont pas modifiables.</p>
             </div>
             <div class="top-actions">
-                <button class="btn" onclick="resetAll()">🔄 Réinitialiser</button>
-                <button class="btn primary" onclick="saveAll()">💾 Enregistrer</button>
+                <button class="btn" onclick="changerSemaine(-1)" aria-label="Semaine précédente">‹</button><span id="semaineProfil" class="btn"></span><button class="btn" onclick="changerSemaine(1)" aria-label="Semaine suivante">›</button><button class="btn" id="btnReset" disabled onclick="resetAll()">🔄 Réinitialiser</button>
+                <button class="btn primary" id="btnEnregistrer" disabled onclick="saveAll()">💾 Enregistrer</button>
             </div>
         </div>
 
@@ -123,27 +119,16 @@
                 <p id="info-dept">Département d'Informatique</p>
             </div>
             <div class="info-stats">
-                <div>Volume prévu : <strong id="vol-prevu">—</strong>/semaine</div>
-                <div>Réalisé : <strong id="vol-realise">—</strong> <span id="vol-pct">—</span></div>
+                <div>Charge de référence : <strong id="vol-prevu">—</strong></div>
+                <div>Planifié cette semaine : <strong id="vol-realise">—</strong> <span id="vol-pct">—</span></div>
                 <div class="progress"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
             </div>
         </div>
 
         <div class="layout">
             <div class="calendar">
-                <div class="cal-header">
-                    <div></div>
-                    <div>Lundi</div><div>Mardi</div><div>Mercredi</div><div>Jeudi</div><div>Vendredi</div>
-                </div>
-                <div class="cal-body" id="calBody">
-                    <div class="time-col">
-                        <div class="time-slot">08h - 10h</div>
-                        <div class="time-slot">10h - 12h</div>
-                        <div class="time-slot">12h - 14h</div>
-                        <div class="time-slot">14h - 16h</div>
-                        <div class="time-slot">16h - 18h</div>
-                    </div>
-                </div>
+                <div class="cal-header"><div></div><div>Chargement…</div></div>
+                <div class="cal-body" id="calBody"></div>
                 <div class="legend" style="padding:10px 15px;">
                     <span><span class="box"></span> Disponible</span>
                     <span><span class="box unavail"></span> Indisponible (cliquez pour ajouter/retirer)</span>
@@ -169,222 +154,131 @@
     <div id="toast" class="toast"></div>
 
     <script>
-        // ===== COOKIE + API FETCH (CSRF) =====
-        function getCookie(name) {
-            const v = `; ${document.cookie}`;
-            const p = v.split(`; ${name}=`);
-            return p.length === 2 ? decodeURIComponent(p.pop().split(';').shift()) : null;
+        const $=id=>document.getElementById(id), JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+        const el=(tag,content,classe)=>{const n=document.createElement(tag);n.textContent=String(content??'—');if(classe)n.className=classe;return n;};
+        let user=null, creneaux=[], seances=[], indispos=[], voeu='aucun', origine=[], voeuOrigine='aucun', semaine=debutSemaine(), pret=false, chargeMax=null;
+
+        function appliquerNav(role) {
+            const show=(id,ok)=>{const e=document.getElementById(id);if(e)e.style.display=ok?'':'none';};
+            show('nav-dashboard',['admin','scolarite','responsable_departement'].includes(role));
+            show('nav-edt',true);
+            show('nav-import',['admin','scolarite'].includes(role));
+            show('nav-parametres',role==='admin');
+            show('nav-profil',role==='enseignant');
         }
 
-        async function apiFetch(url, options = {}) {
-            const method = (options.method || 'GET').toUpperCase();
-            const headers = { 'Accept': 'application/json', ...(options.headers || {}) };
-            if (['POST','PUT','PATCH','DELETE'].includes(method)) {
-                const csrf = getCookie('csrf_token');
-                if (csrf) headers['X-CSRF-Token'] = csrf;
-            }
-            let body = options.body;
-            if (body && typeof body === 'object' && !(body instanceof FormData)) {
-                headers['Content-Type'] = 'application/json';
-                body = JSON.stringify(body);
-            }
-            const res = await fetch(url, { credentials:'same-origin', ...options, method, headers, body });
-            if (res.status === 401) { window.location.href = '/login'; throw new Error('Non authentifié'); }
-            if (!res.ok) {
-                const txt = await res.text().catch(() => '');
-                const err = new Error(`Erreur ${res.status}`);
-                err.status = res.status; err.body = txt;
-                throw err;
-            }
-            return res.json();
+        async function logout() {
+            try { await fetch('/auth/logout', { credentials: 'same-origin' }); } catch {}
+            location.href = '/login';
         }
 
-        function showToast(msg, type='success') {
-            const t = document.getElementById('toast');
-            t.textContent = msg; t.className = `toast ${type} show`;
-            setTimeout(() => t.classList.remove('show'), 4000);
+        function dateLocale(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+        function ajouterJours(iso,n){const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+        function debutSemaine(){const j=dateLocale();return ajouterJours(j,-new Date(j+'T12:00:00Z').getUTCDay());}
+        function jour(iso){return JOURS[new Date(iso+'T12:00:00Z').getUTCDay()];}
+        const heure=h=>String(h||'').slice(0,5);
+        function getCookie(n){const c=document.cookie.split('; ').find(x=>x.startsWith(n+'='));return c?decodeURIComponent(c.slice(n.length+1)):null;}
+        async function apiFetch(url,opts={}){
+            const method=(opts.method||'GET').toUpperCase(),headers={Accept:'application/json'};
+            let body=opts.body;
+            if(['PUT','POST','PATCH','DELETE'].includes(method)){const token=getCookie('csrf_token');if(token)headers['X-CSRF-Token']=token;}
+            if(body!=null){headers['Content-Type']='application/json';body=JSON.stringify(body);}
+            const r=await fetch(url,{credentials:'same-origin',method,headers,body});
+            if(r.status===401){location.href='/login';throw Error('Session expirée');}
+            if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(typeof d.detail==='string'?d.detail:'Erreur '+r.status);}
+            return r.status===204?null:r.json();
         }
-
-        // ===== ÉTAT =====
-        const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi'];
-        const CRENEAUX = ['08h - 10h','10h - 12h','12h - 14h','14h - 16h','16h - 18h'];
-        let USER = null;
-        let MES_SEANCES = [];       // séances de l'enseignant
-        let INDISPOS = [];          // [{jour, creneau}]
-        let VOEUD = 'aucun';
-
-        // ===== CHARGEMENT =====
-        async function loadAll() {
-            try {
-                const me = await apiFetch('/auth/me').catch(() => null);
-                if (!me) { window.location.href = '/login'; return; }
-                USER = me;
-
-                // Rediriger l'étudiant (le profil est réservé aux enseignants)
-                if (USER.role === 'etudiant') { window.location.href = '/edt'; return; }
-
-                // Adapter la sidebar selon le rôle
-                applySidebarRole(USER.role);
-
-                // Remplir l'en-tête
-                document.getElementById('info-nom').textContent = USER.nom || USER.email || '—';
-                document.getElementById('info-email').textContent = USER.email || '—';
-                document.getElementById('info-avatar').textContent = (USER.nom || USER.email || '?')[0].toUpperCase();
-                document.getElementById('user-name').textContent = USER.nom || '—';
-                document.getElementById('user-role').textContent = USER.role || '—';
-
-                // Charger les séances de l'enseignant + indispos + vœux
-                const [seancesApi, indisposApi, voeuxApi] = await Promise.all([
-                    apiFetch('/api/seances').catch(() => []),
-                    apiFetch('/api/indisponibilites').catch(() => []),
-                    apiFetch('/api/voeux').catch(() => null),
-                ]);
-
-                MES_SEANCES = Array.isArray(seancesApi) ? seancesApi : [];
-                INDISPOS = Array.isArray(indisposApi) ? indisposApi.map(i => ({ jour: i.jour, creneau: i.creneau })) : [];
-                if (voeuxApi && voeuxApi.voeu) {
-                    VOEUD = voeuxApi.voeu;
-                    const radio = document.querySelector(`input[name="voeu"][value="${VOEUD}"]`);
-                    if (radio) radio.checked = true;
-                }
-
-                renderInfoVolume();
-                renderGrid();
-                renderIndisposList();
-            } catch (e) {
-                showToast('⚠ API indisponible — ' + e.message, 'warning');
-            }
+        function toast(msg,type='success'){const t=$('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>t.classList.remove('show'),4000);}
+        async function checkHealth(){try{const r=await fetch('/health');if(!r.ok)throw Error();$('health-dot').classList.remove('offline');$('health-text').textContent='API connectée · /health OK';}catch{$('health-dot').classList.add('offline');$('health-text').textContent='API injoignable';}}
+        function radio(){document.querySelectorAll('input[name="voeu"]').forEach(x=>{x.checked=x.value===voeu;x.disabled=!pret;});}
+        async function loadAll(){
             checkHealth();
+            try{
+                user=await apiFetch('/auth/me');
+                if(user.role!=='enseignant'){location.href='/edt';return;}
+                appliquerNav(user.role);
+                $('info-nom').textContent=[user.nom,user.prenom].filter(Boolean).join(' ');$('info-email').textContent=user.email;
+                $('info-avatar').textContent=$('user-avatar').textContent=(user.nom||'?')[0];$('user-name').textContent=user.nom;$('user-role').textContent=user.role;
+                const [slots,absences,v]=await Promise.all([apiFetch('/api/referentiels/creneaux'),apiFetch('/api/indisponibilites'),apiFetch('/api/voeux')]);
+                creneaux=slots;indispos=absences.map(i=>({...i}));origine=indispos.map(i=>({...i}));
+                voeu=voeuOrigine=v?.voeu||'aucun';chargeMax=v?.charge_horaire_max??null;
+                await chargerSemaine();pret=true;radio();renderGrid();renderIndisposList();
+                $('btnEnregistrer').disabled=false;$('btnReset').disabled=false;
+            }catch(e){toast('API indisponible : '+e.message,'warning');}
         }
-
-        function applySidebarRole(role) {
-            if (role === 'enseignant') {
-                const d = document.getElementById('nav-dashboard'); if (d) d.style.display = 'none';
-                const i = document.getElementById('nav-import'); if (i) i.style.display = 'none';
+        async function chargerSemaine(){
+            $('semaineProfil').textContent=semaine+' – '+ajouterJours(semaine,6);
+            const params=new URLSearchParams({date_debut:semaine,date_fin:ajouterJours(semaine,6)});
+            seances=await apiFetch('/api/seances?'+params);renderGrid();renderInfoVolume();
+        }
+        async function changerSemaine(n){if(!pret)return;semaine=ajouterJours(semaine,n*7);try{await chargerSemaine();}catch(e){toast(e.message,'error');}}
+        function slot(id){return creneaux.find(c=>c.id===Number(id));}
+        function minutes(h){const p=String(h).split(':').map(Number);return p[0]*60+p[1]+(p[2]||0)/60;}
+        function overlap(a,b){return a&&b&&minutes(a.heure_debut)<minutes(b.heure_fin)&&minutes(b.heure_debut)<minutes(a.heure_fin);}
+        function renderInfoVolume(){
+            const parJour=new Map();
+            for(const s of seances){const c=slot(s.creneau_id);if(!c||s.statut==='annulee')continue;
+                if(!parJour.has(s.date_seance))parJour.set(s.date_seance,[]);
+                parJour.get(s.date_seance).push([minutes(c.heure_debut),minutes(c.heure_fin)]);
             }
-            if (role === 'etudiant') {
-                ['nav-dashboard','nav-import','nav-profil'].forEach(id => {
-                    const el = document.getElementById(id); if (el) el.style.display = 'none';
-                });
-            }
+            let total=0;
+            for(const intervalles of parJour.values()){intervalles.sort((a,b)=>a[0]-b[0]);let [a,b]=intervalles[0];
+                for(const [d,f] of intervalles.slice(1)){if(d<=b)b=Math.max(b,f);else{total+=b-a;[a,b]=[d,f];}}total+=b-a;}
+            $('vol-prevu').textContent=chargeMax==null?'—':chargeMax+'h';
+            $('vol-realise').textContent=(Math.round(total/60*100)/100)+'h';
+            $('vol-pct').textContent='';$('progress-bar').style.width='0%';
         }
-
-        // ===== VOLUME HORAIRE =====
-        function renderInfoVolume() {
-            const prevu = 12; // à remplacer par module.volume_prevu si dispo
-            const realise = MES_SEANCES.reduce((acc, s) => acc + 2, 0);
-            document.getElementById('vol-prevu').textContent = prevu + 'h';
-            document.getElementById('vol-realise').textContent = realise + 'h';
-            const pct = prevu ? Math.round((realise / prevu) * 100) : 0;
-            document.getElementById('vol-pct').textContent = pct + '%';
-            document.getElementById('progress-bar').style.width = Math.min(pct, 100) + '%';
+        function absencePour(date,c){return indispos.find(i=>i.date_debut<=date&&i.date_fin>=date&&(i.creneau_id==null||overlap(slot(i.creneau_id),c)));}
+        function renderGrid(){
+            const h=document.querySelector('.cal-header'),body=$('calBody');h.replaceChildren(el('div',''));body.replaceChildren();
+            const dates=JOURS.map((_,i)=>ajouterJours(semaine,i)).filter(d=>creneaux.some(c=>c.jour_semaine.trim().toLowerCase()===jour(d)));
+            const lignes=[...new Set(creneaux.map(c=>heure(c.heure_debut)+'|'+heure(c.heure_fin)))].sort();
+            const cols='60px repeat('+Math.max(1,dates.length)+', minmax(90px,1fr))';h.style.gridTemplateColumns=cols;body.style.gridTemplateColumns=cols;
+            if(!dates.length){h.append(el('div','Aucun créneau disponible'));return;}
+            dates.forEach(d=>h.append(el('div',jour(d)+' '+d.slice(8,10)+'/'+d.slice(5,7))));
+            const times=el('div','','time-col');lignes.forEach(k=>times.append(el('div',k.replace('|',' – '),'time-slot')));body.append(times);
+            for(const d of dates){const col=el('div','','day-col');body.append(col);
+                for(const k of lignes){const cell=el('div','','cell');col.append(cell);
+                    const c=creneaux.find(x=>x.jour_semaine.trim().toLowerCase()===jour(d)&&heure(x.heure_debut)+'|'+heure(x.heure_fin)===k);
+                    if(!c){cell.style.background='#f8fafc';continue;}
+                    const cours=seances.filter(s=>s.date_seance===d&&s.statut!=='annulee'&&overlap(slot(s.creneau_id),c));
+                    const exact=cours.filter(s=>s.creneau_id===c.id);
+                    if(cours.length){cell.classList.add('course');for(const s of exact.length?exact:cours.slice(0,1)){
+                        const t=el('div','','course-info');t.append(el('strong',s.module_nom||s.intitule||'Cours'),el('div',[s.groupe_nom||s.section_nom,s.salle_nom].filter(Boolean).join(' · ')));cell.append(t);}
+                    }else if(absencePour(d,c)){cell.classList.add('unavailable');}
+                    if(pret&&!cours.length)cell.addEventListener('click',()=>toggleIndispo(d,c));
+                }}
         }
-
-        // ===== GRILLE =====
-        function renderGrid() {
-            const body = document.getElementById('calBody');
-            body.querySelectorAll('.day-col').forEach(el => el.remove());
-            for (let j = 0; j < 5; j++) {
-                const col = document.createElement('div');
-                col.className = 'day-col';
-                for (let c = 0; c < 5; c++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'cell';
-                    cell.dataset.jour = j;
-                    cell.dataset.creneau = c;
-
-                    const seance = MES_SEANCES.find(s => s.jour === j && s.creneau === c);
-                    const indispo = INDISPOS.find(i => i.jour === j && i.creneau === c);
-
-                    if (seance) {
-                        cell.classList.add('course');
-                        cell.innerHTML = `<div class="course-info"><strong>${seance.module_nom || seance.module || ''}</strong>${seance.groupe_nom || seance.groupe || ''} · ${seance.salle_nom || seance.salle || ''}</div>`;
-                    } else if (indispo) {
-                        cell.classList.add('unavailable');
-                    } else {
-                        cell.addEventListener('click', () => toggleIndispo(j, c));
-                    }
-
-                    col.appendChild(cell);
-                }
-                body.appendChild(col);
-            }
+        function toggleIndispo(date,c){
+            const i=absencePour(date,c);
+            if(i){if(i.date_debut!==date||i.date_fin!==date||i.creneau_id!==c.id){toast('Retirez la déclaration complète depuis son récapitulatif.','warning');return;}
+                indispos=indispos.filter(x=>x!==i);
+            }else indispos.push({creneau_id:c.id,date_debut:date,date_fin:date,motif:null});
+            renderGrid();renderIndisposList();
         }
-
-        function toggleIndispo(jour, creneau) {
-            const idx = INDISPOS.findIndex(i => i.jour === jour && i.creneau === creneau);
-            if (idx >= 0) {
-                INDISPOS.splice(idx, 1);
-                showToast('✅ Indisponibilité retirée', 'success');
-            } else {
-                INDISPOS.push({ jour, creneau });
-                showToast('🔒 Indisponibilité ajoutée', 'warning');
-            }
-            renderGrid();
-            renderIndisposList();
+        function renderIndisposList(){
+            const c=$('indispoList');c.replaceChildren();
+            if(!indispos.length){c.append(el('div','Aucune indisponibilité déclarée','empty'));return;}
+            indispos.forEach((i,idx)=>{
+                const ligne=el('div','','indispo-item'),s=slot(i.creneau_id);
+                ligne.append(el('span',i.date_debut+(i.date_fin!==i.date_debut?' – '+i.date_fin:'')+' · '+(s?heure(s.heure_debut)+' – '+heure(s.heure_fin):'Journée')));
+                const b=el('button','✕');b.type='button';b.title='Retirer';b.disabled=!pret;b.addEventListener('click',()=>{indispos.splice(idx,1);renderGrid();renderIndisposList();});ligne.append(b);c.append(ligne);
+            });
         }
-
-        function renderIndisposList() {
-            const c = document.getElementById('indispoList');
-            if (!INDISPOS.length) { c.innerHTML = '<div class="empty">Aucune indisponibilité déclarée</div>'; return; }
-            c.innerHTML = INDISPOS.map((i, idx) => `
-                <div class="indispo-item">
-                    <span>🔒 ${JOURS[i.jour]} · ${CRENEAUX[i.creneau]}</span>
-                    <button onclick="removeIndispo(${idx})" title="Retirer">✕</button>
-                </div>
-            `).join('');
+        async function saveAll(){
+            if(!pret)return;
+            try{
+                const donnees=indispos.map(i=>({...(i.id?{id:i.id}:{}),creneau_id:i.creneau_id??null,date_debut:i.date_debut,date_fin:i.date_fin,motif:i.motif??null}));
+                await apiFetch('/api/indisponibilites',{method:'PUT',body:donnees});
+                origine=indispos=(await apiFetch('/api/indisponibilites')).map(i=>({...i}));
+                origine=origine.map(i=>({...i}));renderIndisposList();renderGrid();
+                await apiFetch('/api/voeux',{method:'PUT',body:{voeu}});voeuOrigine=voeu;
+                toast('Indisponibilités et vœux enregistrés');
+            }catch(e){toast('Enregistrement incomplet : '+e.message,'error');}
         }
-
-        function removeIndispo(idx) {
-            INDISPOS.splice(idx, 1);
-            renderGrid();
-            renderIndisposList();
-        }
-
-        // ===== ACTIONS =====
-        async function saveAll() {
-            try {
-                // Enregistrer les indispos (remplace tout)
-                await apiFetch('/api/indisponibilites', {
-                    method: 'PUT',
-                    body: INDISPOS,
-                });
-                // Enregistrer le vœu
-                await apiFetch('/api/voeux', {
-                    method: 'PUT',
-                    body: { voeu: VOEUD },
-                });
-                showToast('✅ Indisponibilités et vœux enregistrés', 'success');
-            } catch (e) {
-                showToast('❌ Erreur : ' + (e.body || e.message), 'error');
-            }
-        }
-
-        function resetAll() {
-            INDISPOS = [];
-            VOEUD = 'aucun';
-            document.querySelectorAll('input[name="voeu"]').forEach(r => r.checked = false);
-            renderGrid();
-            renderIndisposList();
-            showToast('🔄 Réinitialisé (non enregistré)', 'warning');
-        }
-
-        // ===== VŒUX =====
-        document.addEventListener('change', (e) => {
-            if (e.target.name === 'voeu') {
-                VOEUD = e.target.value;
-                showToast('🎯 Vœu sélectionné : ' + VOEUD, 'success');
-            }
-        });
-
-        // ===== HEALTHCHECK =====
-        async function checkHealth() {
-            const dot = document.getElementById('health-dot'), txt = document.getElementById('health-text');
-            try { const r = await fetch('/health'); if (r.ok) { dot.classList.remove('offline'); txt.textContent = 'API connectée · /health OK'; } else throw new Error(); }
-            catch { dot.classList.add('offline'); txt.textContent = 'API injoignable'; }
-        }
-
-        document.addEventListener('DOMContentLoaded', loadAll);
+        function resetAll(){if(!pret)return;indispos=origine.map(i=>({...i}));voeu=voeuOrigine;radio();renderGrid();renderIndisposList();toast('Modifications locales annulées','warning');}
+        document.addEventListener('change',e=>{if(e.target.name==='voeu'&&pret)voeu=e.target.value;});
+        document.addEventListener('DOMContentLoaded',()=>{radio();loadAll();});
     </script>
 </body>
 </html>

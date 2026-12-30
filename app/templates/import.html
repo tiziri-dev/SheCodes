@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion d'emploi du temps - Import CSV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#f8fafc; --sidebar:#0f172a; --card:#fff; --primary:#3b82f6; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --success:#10b981; --danger:#ef4444; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
+        .sidebar { width:250px; background:#0f172a; color:#fff; padding:25px 15px; display:flex; flex-direction:column; justify-content:space-between; flex-shrink:0; }
+        .sidebar .brand { font-size:20px; font-weight:700; margin-bottom:35px; padding-left:10px; line-height:1.3; }
+        .sidebar nav { display:flex; flex-direction:column; gap:5px; }
+        .sidebar nav a { color:#94a3b8; text-decoration:none; padding:12px 15px; border-radius:8px; font-size:14px; font-weight:500; transition:all .2s; display:flex; align-items:center; gap:12px; }
+        .sidebar nav a:hover { color:#fff; background:rgba(255,255,255,.05); }
+        .sidebar nav a.active { background:#3b82f6; color:#fff; }
+        .health-badge { display:flex; align-items:center; gap:8px; padding:10px 15px; margin:15px 0 5px 0; font-size:11px; color:#94a3b8; background:rgba(255,255,255,.03); border-radius:8px; }
+        .health-dot { width:8px; height:8px; background:#22c55e; border-radius:50%; display:inline-block; }
+        .health-dot.offline { background:#ef4444; }
+        .user-profile { display:flex; align-items:center; gap:12px; padding:15px; border-top:1px solid rgba(255,255,255,.1); margin-top:10px; }
+        .user-avatar { width:35px; height:35px; background:#475569; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; }
+        .user-info-text p { font-size:13px; font-weight:600; margin:0; }
+        .user-info-text span { font-size:11px; color:#94a3b8; }
+        .logout-btn { margin-left:auto; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#94a3b8; width:32px; height:32px; border-radius:6px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+        .logout-btn:hover { background:rgba(239,68,68,0.15); color:#fca5a5; border-color:rgba(239,68,68,0.3); }
+        .main-content { flex:1; padding:30px 40px; display:flex; justify-content:center; align-items:flex-start; }
+        .card { background:var(--card); padding:40px; border-radius:12px; border:1px solid var(--border); box-shadow:0 4px 15px rgba(0,0,0,.02); width:100%; max-width:760px; }
+        .top-bar { margin-bottom:25px; }
+        .top-bar h1 { font-size:22px; font-weight:600; display:flex; align-items:center; gap:10px; }
+        .top-bar p { color:var(--muted); font-size:13px; margin-top:5px; }
+        .form-group { margin-bottom:25px; }
+        label { font-size:13px; font-weight:600; margin-bottom:8px; display:block; color:var(--text); }
+        select { width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:14px 15px; border-radius:8px; font-size:14px; font-family:'Inter',sans-serif; outline:none; cursor:pointer; }
+        select:focus { border-color:var(--primary); }
+        .ref-info { font-size:12px; color:var(--muted); margin-top:8px; padding:8px 12px; background:#f8fafc; border-radius:6px; border-left:3px solid var(--primary); }
+        .drop-zone { border:2px dashed #cbd5e1; border-radius:12px; padding:50px 20px; text-align:center; background:#f8fafc; cursor:pointer; transition:all .3s ease; }
+        .drop-zone:hover, .drop-zone.dragover { border-color:var(--primary); background:#eff6ff; }
+        .drop-zone .icon { font-size:48px; margin-bottom:15px; display:block; }
+        .drop-zone p { color:var(--muted); font-size:14px; }
+        .drop-zone span { color:var(--primary); font-weight:600; }
+        input[type="file"] { display:none; }
+        .file-info { display:none; margin-top:15px; padding:10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; color:var(--success); font-size:13px; font-weight:600; text-align:center; }
+        .preview { display:none; margin-top:20px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+        .preview-header { background:#f8fafc; padding:10px 15px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+        .preview table { width:100%; border-collapse:collapse; font-size:12px; }
+        .preview th { background:#f8fafc; padding:8px 12px; text-align:left; font-weight:600; color:var(--muted); border-bottom:1px solid var(--border); font-size:11px; text-transform:uppercase; }
+        .preview td { padding:8px 12px; border-bottom:1px solid #f1f5f9; }
+        .preview tr:last-child td { border-bottom:none; }
+        .btn-submit { width:100%; padding:15px; margin-top:20px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:600; font-family:'Inter',sans-serif; cursor:pointer; transition:all .2s; }
+        .btn-submit:hover { background:#2563eb; }
+        .btn-submit:disabled { opacity:.6; cursor:not-allowed; }
+        .success-msg { display:none; background:#f0fdf4; border:1px solid #bbf7d0; color:#16a34a; padding:15px; border-radius:8px; margin-top:20px; font-weight:600; text-align:center; font-size:14px; }
+        .error-msg { display:none; background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:15px; border-radius:8px; margin-top:20px; font-weight:600; text-align:center; font-size:14px; }
+        .errors-list { display:none; margin-top:15px; max-height:220px; overflow:auto; border:1px solid #fecaca; border-radius:8px; background:#fef2f2; }
+        .errors-list .err-row { padding:8px 12px; font-size:12px; color:#b91c1c; border-bottom:1px solid #fecaca; }
+        .errors-list .err-row:last-child { border-bottom:none; }
+        .toast { position:fixed; bottom:20px; right:20px; background:#1e293b; color:#fff; padding:12px 20px; border-radius:8px; font-size:13px; z-index:1000; opacity:0; transform:translateY(20px); transition:all .3s; }
+        .toast.show { opacity:1; transform:translateY(0); }
+        .toast.success { background:#16a34a; } .toast.error { background:#dc2626; } .toast.warning { background:#f59e0b; }
+        @media (max-width:700px) { body { flex-direction:column; } .sidebar { width:100%; } .main-content { padding:20px; } }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div>
+            <div class="brand">Gestion d'emploi du temps</div>
+            <nav id="sidebar-nav">
+                <a href="/dashboard" id="nav-dashboard">🏠 Tableau de bord</a>
+                <a href="/edt" id="nav-edt">📅 Emplois du temps</a>
+                <a href="/import" class="active" id="nav-import">📁 Import CSV</a>
+                <a href="/parametres" id="nav-parametres">⚙️ Paramètres</a>
+                <a href="/profil" id="nav-profil">👨‍🏫 Mon Profil</a>
+            </nav>
+        </div>
+        <div>
+            <div class="health-badge"><span class="health-dot" id="health-dot"></span><span id="health-text">Vérification API...</span></div>
+            <div class="user-profile">
+                <div class="user-avatar" id="user-avatar">—</div>
+                <div class="user-info-text"><p id="user-name">—</p><span id="user-role">—</span></div>
+                <button type="button" class="logout-btn" onclick="logout()" title="Se déconnecter">⏻</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="card">
+            <div class="top-bar">
+                <h1>📁 Importation de données</h1>
+                <p>Importez vos fichiers CSV pour remplir la base de données.</p>
+            </div>
+
+            <form id="importForm">
+                <div class="form-group">
+                    <label>Type de données à importer</label>
+                    <select id="typeDonnee">
+                        <option value="enseignants">👨‍🏫 Enseignants</option>
+                        <option value="salles">🏢 Salles</option>
+                        <option value="groupes">👥 Groupes / Étudiants</option>
+                        <option value="modules">📚 Modules</option>
+                        <option value="creneaux">🕐 Créneaux</option>
+                        <option value="promotions">🎓 Promotions</option>
+                        <option value="sections">📚 Sections</option>
+                    </select>
+                    <div class="ref-info" id="refInfo"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Fichier CSV</label>
+                    <div class="drop-zone" id="dropZone">
+                        <span class="icon">📄</span>
+                        <p id="dropText">Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span></p>
+                        <input type="file" id="fileInput" accept=".csv">
+                    </div>
+                    <div id="fileInfo" class="file-info"></div>
+                </div>
+
+                <div class="preview" id="preview">
+                    <div class="preview-header">
+                        <span>👁 Aperçu des 3 premières lignes</span>
+                        <span id="rowCount">0 lignes</span>
+                    </div>
+                    <table>
+                        <thead id="previewHead"></thead>
+                        <tbody id="previewBody"></tbody>
+                    </table>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">Importer les données</button>
+            </form>
+
+            <div id="successMessage" class="success-msg"></div>
+            <div id="errorMessage" class="error-msg"></div>
+            <div id="errorsList" class="errors-list"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const FORMATS = {
+            enseignants: { colonnes:['nom','prenom','email','grade?','specialite?'], exemple:'Benali, Ahmed, ahmed.benali@univ.dz, MCA, Informatique' },
+            salles: { colonnes:['bloc','numero','capacite','type_salle?'], exemple:'A, 101, 30, td' },
+            groupes: { colonnes:['code','effectif','section_id'], exemple:'G1, 30, 1' },
+            modules: { colonnes:['intitule','volume_horaire_prevu?','type_salle_requis?'], exemple:'Algorithmique, 45, td' },
+            creneaux: { colonnes:['jour_semaine','heure_debut','heure_fin'], exemple:'lundi, 08:00, 10:00' },
+            promotions: { colonnes:['code'], exemple:'L3-INFO-2026' },
+            sections: { colonnes:['code','effectif','promotion_id'], exemple:'S1, 60, 1' },
+        };
+
+        const $ = id => document.getElementById(id);
+        const dropZone = $('dropZone'), fileInput = $('fileInput'), dropText = $('dropText'),
+              fileInfo = $('fileInfo'), preview = $('preview'), typeDonnee = $('typeDonnee'), refInfo = $('refInfo');
+
+        function appliquerNav(role) {
+            const show=(id,ok)=>{const e=document.getElementById(id);if(e)e.style.display=ok?'':'none';};
+            show('nav-dashboard',['admin','scolarite','responsable_departement'].includes(role));
+            show('nav-edt',true);
+            show('nav-import',['admin','scolarite'].includes(role));
+            show('nav-parametres',role==='admin');
+            show('nav-profil',role==='enseignant');
+        }
+
+        async function logout() {
+            try { await fetch('/auth/logout', { credentials: 'same-origin' }); } catch {}
+            location.href = '/login';
+        }
+
+        function getCookie(name) {
+            const v = `; ${document.cookie}`;
+            const p = v.split(`; ${name}=`);
+            return p.length === 2 ? decodeURIComponent(p.pop().split(';').shift()) : null;
+        }
+
+        async function apiFetch(url, options = {}) {
+            const method = (options.method || 'GET').toUpperCase();
+            const headers = { Accept:'application/json', ...(options.headers || {}) };
+            if (['POST','PUT','PATCH','DELETE'].includes(method)) {
+                const csrf = getCookie('csrf_token');
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+            }
+            const res = await fetch(url, { credentials:'same-origin', ...options, method, headers });
+            if (res.status === 401) { location.href = '/login'; throw new Error('Session expirée'); }
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                const detail = err.detail ?? err.message;
+                throw new Error(typeof detail === 'string' ? detail : 'Erreur ' + res.status);
+            }
+            return res.status === 204 ? null : res.json();
+        }
+
+        function showToast(msg, type='success') {
+            const t = $('toast'); t.textContent = msg; t.className = `toast ${type} show`;
+            setTimeout(() => t.classList.remove('show'), 3500);
+        }
+
+        function updateFormat() {
+            const f = FORMATS[typeDonnee.value];
+            refInfo.innerHTML = `📋 Format attendu : <strong>${f.colonnes.join(', ')}</strong><br><span style="font-size:11px;color:#94a3b8;">Exemple : ${f.exemple}</span>`;
+            fileInput.value = ''; fileInfo.style.display='none'; preview.style.display='none';
+            dropText.innerHTML = 'Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span>';
+        }
+
+        typeDonnee.addEventListener('change', updateFormat);
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; handleFile(); } });
+        fileInput.addEventListener('change', handleFile);
+
+        function handleFile() {
+            if (!fileInput.files.length) return;
+            const file = fileInput.files[0];
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                showToast('❌ Le fichier doit être au format .csv', 'error'); fileInput.value = ''; return;
+            }
+            dropText.innerHTML = `Fichier sélectionné : <span>${file.name}</span>`;
+            fileInfo.style.display = 'block';
+            fileInfo.textContent = `📄 ${file.name} (${(file.size/1024).toFixed(2)} Ko)`;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const lines = e.target.result.split('\n').filter(l => l.trim() !== '');
+                if (lines.length < 2) { showToast('❌ Fichier CSV vide ou invalide', 'error'); preview.style.display='none'; return; }
+                const headers = lines[0].split(',').map(h => h.trim());
+                const rows = lines.slice(1,4).map(l => l.split(',').map(c => c.trim()));
+                $('previewHead').innerHTML = '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+                $('previewBody').innerHTML = rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+                $('rowCount').textContent = `${lines.length-1} lignes`;
+                preview.style.display = 'block';
+            };
+            reader.readAsText(file);
+        }
+
+        $('importForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!fileInput.files.length) { showToast('⚠ Sélectionnez un fichier', 'warning'); return; }
+            const btn = $('submitBtn');
+            btn.textContent = 'Importation en cours...'; btn.disabled = true;
+            $('successMessage').style.display='none';
+            $('errorMessage').style.display='none';
+            $('errorsList').style.display='none';
+
+            const fd = new FormData();
+            fd.append('file', fileInput.files[0]);
+            fd.append('type_donnee', typeDonnee.value);
+
+            try {
+                const res = await apiFetch('/api/import', { method:'POST', body: fd });
+                const lignesOk = res.lignes_ok ?? res.imported ?? res.ok ?? 0;
+                const erreurs = res.erreurs || res.errors || [];
+                $('successMessage').textContent = `✅ ${lignesOk} ligne(s) importée(s) avec succès.`;
+                $('successMessage').style.display = 'block';
+                if (erreurs.length) {
+                    $('errorsList').innerHTML = erreurs.map(x => `<div class="err-row">Ligne ${x.ligne ?? '?'} : ${x.message ?? x}</div>`).join('');
+                    $('errorsList').style.display = 'block';
+                }
+                showToast(`✅ Import terminé (${lignesOk} lignes)`, 'success');
+                fileInput.value = ''; fileInfo.style.display='none'; preview.style.display='none';
+                dropText.innerHTML = 'Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span>';
+            } catch (err) {
+                $('errorMessage').textContent = `❌ ${err.message}`;
+                $('errorMessage').style.display = 'block';
+                showToast('❌ ' + err.message, 'error');
+            } finally {
+                btn.textContent = 'Importer les données'; btn.disabled = false;
+            }
+        });
+
+        async function init() {
+            try {
+                const me = await apiFetch('/auth/me');
+                const role = me.role;
+                if (!['admin','scolarite'].includes(role)) { location.href = '/edt'; return; }
+                appliquerNav(role);
+                $('user-name').textContent = [me.nom, me.prenom].filter(Boolean).join(' ') || '—';
+                $('user-role').textContent = role || '—';
+                $('user-avatar').textContent = (me.nom || '?')[0].toUpperCase();
+            } catch { location.href = '/login'; return; }
+            try { const r = await fetch('/health'); if (r.ok) { $('health-dot').classList.remove('offline'); $('health-text').textContent='API connectée · /health OK'; } else throw 0; }
+            catch { $('health-dot').classList.add('offline'); $('health-text').textContent='API injoignable'; }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { updateFormat(); init(); });
+    </script>
+</body>
+</html>
