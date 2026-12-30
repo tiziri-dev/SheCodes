@@ -16,6 +16,7 @@ from app.security import hash_password
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "test-secret-long-et-aleatoire-pour-les-tests-123")
+    monkeypatch.setenv("TESTING", "1")
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
