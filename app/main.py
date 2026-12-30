@@ -88,6 +88,23 @@ def dashboard(_user: Utilisateur = Depends(get_current_user)):
     return FileResponse(TEMPLATES / "dashboard.html")
 
 
+# ===== ROUTES AJOUTÉES (E9 du plan) =====
+@app.get("/edt", include_in_schema=False)
+def edt(_user: Utilisateur = Depends(get_current_user)):
+    return FileResponse(TEMPLATES / "edt.html")
+
+
+@app.get("/import", include_in_schema=False)
+def import_csv(_user: Utilisateur = Depends(get_current_user)):
+    return FileResponse(TEMPLATES / "import.html")
+
+
+@app.get("/profil", include_in_schema=False)
+def profil(_user: Utilisateur = Depends(get_current_user)):
+    return FileResponse(TEMPLATES / "profil_enseignant.html")
+# =========================================
+
+
 @app.get("/health", tags=["observability"])
 def health():
     return {"status": "ok"}
