@@ -1,4 +1,4 @@
-"""Tests RBAC : 401/403 de base. Cross-groupe en attente de la route d'Alyssa."""
+"""Tests RBAC : 401/403 de base + test cross-groupe."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,6 +16,7 @@ from app.security import hash_password
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "test-secret-long-et-aleatoire-pour-les-tests-123")
+    monkeypatch.setenv("TESTING", "1")
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -79,3 +80,43 @@ def test_admin_autorise(client):
     _login(http, "admin@univ-bejaia.dz")
     assert http.get("/auth/admin-check").status_code == 200
     assert http.get("/metrics").status_code == 200
+
+
+def test_etudiant_ne_voit_pas_autre_groupe(client):
+    """Un étudiant ne doit pas voir les séances d'un autre groupe."""
+    http, sessions = client
+    _login(http, "etudiant@univ-bejaia.dz")
+
+    with sessions() as db:
+        from app.models.referentiels import Promotion, Section, Groupe
+        from app.models.enums import Cycle
+
+        promo = db.query(Promotion).filter_by(code="P2").first()
+        if promo is None:
+            promo = Promotion(
+                code="P2", cycle=Cycle.lmd, filiere="Info",
+                niveau="L3", annee_universitaire="2026",
+            )
+            db.add(promo)
+            db.flush()
+
+        section = db.query(Section).filter_by(code="S2").first()
+        if section is None:
+            section = Section(promotion_id=promo.id, code="S2", effectif=30)
+            db.add(section)
+            db.flush()
+
+        g2 = db.query(Groupe).filter_by(code="G2").first()
+        if g2 is None:
+            g2 = Groupe(section_id=section.id, code="G2", effectif=15)
+            db.add(g2)
+            db.commit()
+            db.refresh(g2)
+
+        g2_id = g2.id
+
+    r = http.get("/api/seances")
+    assert r.status_code == 200
+    seances = r.json()
+    seances_g2 = [s for s in seances if s.get("groupe_id") == g2_id]
+    assert seances_g2 == [], f"L'étudiant voit des séances d'un autre groupe : {seances_g2}"

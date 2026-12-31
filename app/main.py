@@ -1,6 +1,7 @@
 """Application FastAPI : pages, santé, observabilité et authentification."""
 
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -19,7 +20,7 @@ from app.models.utilisateur import Utilisateur
 from app.observability import configure_logging, count_request, snapshot_counts
 from app.security import get_current_user, jwt_secret, require_role
 from app.routes.auth import router as auth_router
-from app.routes import creer_routeur_metier  # <-- AJOUT
+from app.routes import creer_routeur_metier
 
 configure_logging()
 logger = logging.getLogger("shecodes.http")
@@ -30,13 +31,14 @@ START_TIME = time.monotonic()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     jwt_secret()
-    Base.metadata.create_all(bind=engine)
+    if not os.getenv("TESTING"):
+        Base.metadata.create_all(bind=engine)
     yield
 
 
 app = FastAPI(title="SheCodes EDT", lifespan=lifespan)
 app.include_router(auth_router)
-app.include_router(creer_routeur_metier())  # <-- AJOUT
+app.include_router(creer_routeur_metier())
 
 
 @app.middleware("http")
@@ -85,7 +87,10 @@ def login_page():
 
 
 @app.get("/dashboard", include_in_schema=False)
-def dashboard(_user: Utilisateur = Depends(get_current_user)):
+def dashboard(user: Utilisateur = Depends(get_current_user)):
+    role_value = user.role.value if hasattr(user.role, "value") else str(user.role)
+    if role_value in ("etudiant", "enseignant"):
+        return RedirectResponse("/edt", status_code=302)
     return FileResponse(TEMPLATES / "dashboard.html")
 
 
