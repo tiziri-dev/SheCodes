@@ -20,6 +20,7 @@ from app.models.utilisateur import Utilisateur
 from app.observability import configure_logging, count_request, snapshot_counts
 from app.security import get_current_user, jwt_secret, require_role
 from app.routes.auth import router as auth_router
+from app.routes import creer_routeur_metier
 
 configure_logging()
 logger = logging.getLogger("shecodes.http")
@@ -37,6 +38,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="SheCodes EDT", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(creer_routeur_metier())
 
 
 @app.middleware("http")
@@ -62,7 +64,6 @@ async def log_requests(request: Request, call_next):
 
 @app.middleware("http")
 async def csrf_protection(request: Request, call_next):
-    # Les routes d'auth (login/logout) ne sont pas soumises au CSRF
     if request.url.path.startswith("/auth/"):
         return await call_next(request)
 
@@ -93,7 +94,6 @@ def dashboard(user: Utilisateur = Depends(get_current_user)):
     return FileResponse(TEMPLATES / "dashboard.html")
 
 
-# ===== ROUTES AJOUTÉES (E9 du plan) =====
 @app.get("/edt", include_in_schema=False)
 def edt(_user: Utilisateur = Depends(get_current_user)):
     return FileResponse(TEMPLATES / "edt.html")
@@ -107,7 +107,11 @@ def import_csv(_user: Utilisateur = Depends(get_current_user)):
 @app.get("/profil", include_in_schema=False)
 def profil(_user: Utilisateur = Depends(get_current_user)):
     return FileResponse(TEMPLATES / "profil_enseignant.html")
-# =========================================
+
+
+@app.get("/parametres", include_in_schema=False)
+def parametres(_user: Utilisateur = Depends(get_current_user)):
+    return FileResponse(TEMPLATES / "parametres.html")
 
 
 @app.get("/health", tags=["observability"])

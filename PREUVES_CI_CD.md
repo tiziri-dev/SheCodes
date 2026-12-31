@@ -1,49 +1,84 @@
 # Documentation et Preuves de la Chaîne CI/CD
 
 **Projet :** SheCodes EDT (Gestion des emplois du temps)
-**Responsable DevOps :** Kerkadi Tiziri
-**Date :** 04 Décembre 2026
+**Responsable DevOps :** Kerkadi Tiziri (`tiziri-dev`)
+**Date :** 29 décembre 2026
+**Dépôt :** https://github.com/tiziri-dev/SheCodes
+
+---
 
 ## 1. Objectif de la chaîne CI/CD
-L'objectif est d'automatiser la vérification du code, l'exécution des tests et la publication de l'application conteneurisée pour garantir une livraison rapide, fiable et sans erreur.
 
-## 2. Architecture du Pipeline (GitHub Actions)
-Le pipeline est configuré dans le fichier `.github/workflows/ci.yml`. Il se déclenche à chaque `push` et `pull_request` sur les branches `main` et `develop`.
+Automatiser la vérification du code, l'exécution des tests, la construction et la publication de l'application conteneurisée, et le déploiement sur un environnement séparé avec rollback possible.
 
-Il est composé de deux grands jobs :
-1. **`lint-and-test`** (Intégration Continue) :
-   - Installation de Python 3.11 et des dépendances (`requirements.txt`).
-   - Analyse statique du code avec **Ruff**.
-   - Exécution des tests automatisés avec **Pytest**.
-2. **`build-and-push`** (Livraison Continue) :
-   - Déclenché uniquement si on est sur la branche `main` ET si les tests sont passés.
-   - Construction de l'image Docker.
-   - Publication automatique de l'image sur **Docker Hub**.
+---
 
-## 3. Preuves de Fonctionnement
+## 2. Architecture du pipeline (GitHub Actions)
 
-### Preuve 1 : Pipeline au vert (Succès)
-- **Description :** À chaque modification validée, le pipeline s'exécute et passe au vert, garantissant que le code est sain.
-- **Capture d'écran :** *(À insérer : capture de l'onglet Actions avec les coches vertes)*
-- **Lien :** https://github.com/tiziri-dev/SheCodes/actions
+Fichier : `.github/workflows/ci.yml`
 
-### Preuve 2 : Pipeline au rouge (Échec simulé)
-- **Description :** Pour prouver la fiabilité du pipeline, un test d'échec a été volontairement introduit (`assert 1 == 2`). Le pipeline a immédiatement bloqué le processus et affiché une croix rouge, empêchant ainsi le déploiement d'un code défectueux.
-- **Capture d'écran :** *(À insérer : capture de l'onglet Actions avec la croix rouge)*
-- **Procédure de test :**
-  1. Ajout d'une assertion fausse dans `tests/test_conflicts.py`.
-  2. Push sur une branche de test.
-  3. Vérification de l'échec sur GitHub Actions.
-  4. Annulation de la modification.
+### Déclencheurs
+- `push` sur `main`, `develop`, `feature/**`
+- `pull_request` vers `main` et `develop`
 
-###  Preuve 3 : Image Docker publiée
-- **Description :** L'image finale de l'application a été construite et publiée avec succès sur Docker Hub.
-- **Lien :** https://hub.docker.com/r/tiziridev/shecodes-edt
-- **Tags disponibles :** `latest`, `v1.0`.
+### Jobs
+
+| Job | Rôle | Condition |
+|---|---|---|
+| `lint-and-test` | Python 3.11 + dépendances, **Ruff** (`ruff check app/ tests/`), **Pytest** (`pytest tests/ -v`) | Tous les déclencheurs |
+| `build` | Build image Docker **sans push** (`push: false`), tags `latest` + `${{ github.sha }}` | Après `lint-and-test` |
+| `push` | Build + **push Docker Hub** (`latest`, `v1.0`, `${{ github.sha }}`) | Uniquement sur `push` vers `main`, après `lint-and-test` + `build` |
+
+### Durcissement (T2)
+- Déclencheurs élargis aux branches `feature/**`.
+- Build systématique sur PR/feature/develop **sans publication**.
+- Publication Docker Hub **uniquement sur `main`** et si les tests sont verts.
+- **Tag immuable** = SHA du commit (`${{ github.sha }}`), pour un rollback précis.
+- Suppression des tolérances (`|| true`) → pipeline **bloquant**.
+- Logs Pytest explicites (`-v`).
+
+---
+
+## 3. Preuves de fonctionnement
+
+### Preuve 1 — CI verte sur `develop`
+- Run **#42** (commit `7d47ab4`, branche `develop`) : `lint-and-test` ✅, `build` ✅, `push` ⏭️ skipped (normal hors `main`).
+- Capture : onglet Actions, run #42.
+- Lien : https://github.com/tiziri-dev/SheCodes/actions
+
+### Preuve 2 — CI verte sur `main`
+- Merge de la release intermédiaire (`develop → main`) : `lint-and-test` ✅, `build` ✅, `push` ✅.
+- Publication Docker Hub automatique.
+- Capture : onglet Actions, run sur `main`.
+
+### Preuve 3 — CI rouge volontaire
+- Un test d'échec volontaire (`assert 1 == 2`) a été introduit sur une branche de test.
+- Le pipeline est passé au rouge et a bloqué la livraison.
+- Modification annulée ensuite.
+- Capture : onglet Actions, run rouge.
+
+### Preuve 4 — Image Docker publiée
+- Lien : https://hub.docker.com/r/tiziridev/shecodes-edt/tags
+- Tags publiés : `latest`, `v1.0`, `6160f03640bca09c1beae54fa26a033e5a1deb91` (SHA du commit — tag immuable).
+- Capture : page Docker Hub → tags.
+
+---
 
 ## 4. Tests automatisés intégrés
-- **Tests Backend :** Exécutés via `pytest` (tests de sécurité, modèles, etc.).
-- **Tests Frontend :** En accord avec Malak, les tests frontend sont principalement visuels/manuels (captures d'écran, vérification de l'export ICS). L'automatisation frontend (ex: Playwright) est identifiée comme perspective d'amélioration pour la suite du projet.
+- **Backend :** `pytest tests/ -v` → **6 passed, 7 skipped** (les 7 tests de conflits sont ignorés tant que `conflict_detector.py` (A2) n'est pas intégré).
+- **Frontend :** tests visuels/manuels en accord avec Malak. Playwright identifié comme amélioration.
 
-## 5. Conclusion
-La chaîne CI/CD est pleinement fonctionnelle. Elle garantit que chaque modification du code est testée, que les erreurs sont détectées avant la fusion, et que l'image Docker finale est toujours à jour sur Docker Hub.
+---
+
+## 5. Machine vierge + seed (T3)
+
+Commandes :
+```bash
+docker compose down -v
+Copy-Item .env.example .env -Force
+notepad .env  # JWT_SECRET ≥ 32 car., DEMO_USER_PASSWORD ≥ 12 car.
+docker compose up --build -d
+docker compose ps
+curl.exe http://localhost:8000/health
+curl.exe http://localhost:8000/ready
+docker compose exec db psql -U shecodes -d edt_db -c "\dt"
