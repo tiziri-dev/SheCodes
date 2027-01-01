@@ -19,7 +19,7 @@ from app.models import (
     VersionEmploiDuTemps,
 )
 
-JOURS = ("dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi")
+JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 CHAMPS_SEANCE = (
     "id", "version_id", "module_id", "enseignant_id", "salle_id",
     "groupe_id", "section_id", "creneau_id", "date_seance", "statut",
@@ -102,7 +102,7 @@ def detecter_conflits(
     creneaux: Mapping | None = None,
     indisponibilites: Iterable[Mapping] = (),
 ) -> list[str]:
-    """Applique les cinq règles métier pour détecter les conflits d'une séance avec les autres"""
+    """Applique les cinq règles métier pour détecter les conflits d'une séance avec les autres."""
     if nouvelle_seance.get("statut") == StatutSeance.annulee:
         return []
 
