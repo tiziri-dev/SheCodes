@@ -82,3 +82,35 @@ docker compose ps
 curl.exe http://localhost:8000/health
 curl.exe http://localhost:8000/ready
 docker compose exec db psql -U shecodes -d edt_db -c "\dt"
+
+
+
+
+---
+
+## Preuve E7 — Tests de conflits en CI
+
+- `tests/test_conflicts.py` : skip supprimé, import `app.services.conflits.detecter_conflits`
+- `pytest tests/ -v` → **17 passed, 0 skipped** (7 conflits + 4 RBAC + 6 sécurité)
+- Run Actions sur `develop` : `lint-and-test` ✅, `build` ✅
+- Commit : `2462fc0` (test(ci): activer les 7 tests de conflits (E7))
+
+---
+
+## Preuve — Seed 5 comptes
+
+- `python -m app.seed.demo_data` → 5 comptes créés :
+  - `admin@univ-bejaia.dz` (admin)
+  - `scolarite@univ-bejaia.dz` (scolarite)
+  - `responsable@univ-bejaia.dz` (responsable_departement)
+  - `enseignant@univ-bejaia.dz` (enseignant)
+  - `etudiant@univ-bejaia.dz` (etudiant)
+- `SELECT email, role FROM utilisateurs` → 5 lignes
+
+---
+
+## Preuve — Routes /api/* exposées
+
+- `include_router(creer_routeur_metier())` dans `app/main.py` (fix commit `54a2981`)
+- `/api/dashboard` → 401 (route exposée, authentification requise)
+- Swagger `/docs` montre les routes `/api/*` (admin, consultation, dashboard, référentiels, séances, versions)

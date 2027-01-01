@@ -30,6 +30,8 @@ class UtilisateurProfil(BaseModel):
     email: EmailStr
     role: str
     actif: bool
+    groupe_nom: str | None = None
+    enseignant_nom: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -87,18 +89,31 @@ def login(
 
 @router.get("/me", response_model=UtilisateurProfil)
 def read_users_me(current_user: Utilisateur = Depends(get_current_user)):
+    role_value = (
+        current_user.role.value
+        if hasattr(current_user.role, "value")
+        else str(current_user.role)
+    )
+
+    groupe_nom = None
+    enseignant_nom = None
+
+    if role_value == "etudiant" and getattr(current_user, "groupe", None):
+        groupe_nom = current_user.groupe.code
+
+    if role_value == "enseignant":
+        enseignant_nom = f"{current_user.prenom} {current_user.nom}"
+
     return {
         "id": current_user.id,
         "matricule": current_user.matricule,
         "nom": current_user.nom,
         "prenom": current_user.prenom,
         "email": current_user.email,
-        "role": (
-            current_user.role.value
-            if hasattr(current_user.role, "value")
-            else str(current_user.role)
-        ),
+        "role": role_value,
         "actif": current_user.actif,
+        "groupe_nom": groupe_nom,
+        "enseignant_nom": enseignant_nom,
     }
 
 

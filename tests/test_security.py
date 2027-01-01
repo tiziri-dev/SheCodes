@@ -16,6 +16,7 @@ from app.security import create_token, hash_password, jwt_secret
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "test-secret-long-et-aleatoire-pour-les-tests-123")
+    monkeypatch.setenv("TESTING", "1")
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -98,7 +99,6 @@ def test_bad_password_and_inactive_account(client):
 
 def test_role_denied_and_allowed(client):
     http, _ = client
-    # Un étudiant n'a pas accès aux métriques ni à l'admin-check
     http.post(
         "/auth/login",
         data={"username": "etudiant@univ-bejaia.dz", "password": "mot-de-passe-demo"},
@@ -106,7 +106,6 @@ def test_role_denied_and_allowed(client):
     assert http.get("/auth/admin-check").status_code == 403
     assert http.get("/metrics").status_code == 403
 
-    # Un admin y a accès
     http.post(
         "/auth/login",
         data={"username": "admin@univ-bejaia.dz", "password": "mot-de-passe-demo"},
