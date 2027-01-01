@@ -17,6 +17,7 @@ from app.models import (
 from app.services.conflits import verifier_conflits
 from app.services.notifications import (
     generer_notifications,
+    notifier_changements_version,
     obtenir_destinataires_version,
 )
 
@@ -230,6 +231,14 @@ def publier_version(db: Session, version_id: int) -> VersionEmploiDuTemps:
         VersionEmploiDuTemps.statut == StatutVersion.publiee,
         VersionEmploiDuTemps.id != version.id,
     ).with_for_update()).all()
+    if len(anciennes) > 1:
+        raise ValueError("Plusieurs versions publiées pour cette promotion.")
+    ancienne_id = anciennes[0].id if anciennes else None
+    # Conserver aussi les destinataires de la version précédente, par
+    # exemple un enseignant dont toutes les séances ont été retirées.
+    anciens_destinataires = (
+        obtenir_destinataires_version(db, ancienne_id) if ancienne_id else []
+    )
     for ancienne in anciennes:
         ancienne.statut = StatutVersion.archivee
     db.flush()
@@ -238,11 +247,14 @@ def publier_version(db: Session, version_id: int) -> VersionEmploiDuTemps:
     version.date_publication = datetime.now(timezone.utc)
     db.flush()
 
-    destinataires = obtenir_destinataires_version(db, version.id)
+    destinataires = sorted(
+        set(anciens_destinataires) | set(obtenir_destinataires_version(db, version.id))
+    )
     generer_notifications(
         db,
         TypeEvenement.publication,
         destinataires,
         f"L'emploi du temps (version {version.numero_version}) est disponible.",
     )
+    notifier_changements_version(db, ancienne_id, version.id)
     return version

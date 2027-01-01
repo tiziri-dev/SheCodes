@@ -28,6 +28,7 @@ from app.models.referentiels import (
 from app.models.planning import Seance, VersionEmploiDuTemps
 from app.models.indisponibilite import Indisponibilite
 from app.models.notification import Notification
+from app.models.realisation import RealisationSeance
 
 __all__ = [
     "Admin",
@@ -40,6 +41,7 @@ __all__ = [
     "Module",
     "Notification",
     "Promotion",
+    "RealisationSeance",
     "ResponsableDepartement",
     "RoleUtilisateur",
     "Salle",

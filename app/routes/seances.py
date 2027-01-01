@@ -21,6 +21,16 @@ from app.schemas import (
 from app.security import get_current_user, require_role
 from app.services.conflits import suggerer_creneaux_libres, verifier_conflits
 
+from app.schemas.realisation import RealisationCreate, RealisationRead
+
+from app.services.realisations import (
+    ConflitRealisation,
+    RealisationInterdite,
+    RealisationIntrouvable,
+    RealisationInvalide,
+    confirmer_realisation,
+    obtenir_realisation,
+)
 
 router = APIRouter(prefix="/api", tags=["seances"])
 
@@ -29,6 +39,8 @@ ROLES_GESTION = (
     RoleUtilisateur.scolarite,
     RoleUtilisateur.responsable_departement,
 )
+
+autoriser_gestion = require_role(*ROLES_GESTION)
 autoriser_edition = require_role(RoleUtilisateur.admin, RoleUtilisateur.scolarite)
 
 
@@ -314,3 +326,46 @@ def proposer_creneaux(
         )
     except ValueError as erreur:
         raise HTTPException(status_code=422, detail=str(erreur)) from None
+
+
+@router.get("/seances/{identifiant}/realisation", response_model=RealisationRead | None)
+def lire_realisation_seance(
+    identifiant: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    _utilisateur: Utilisateur = Depends(autoriser_gestion),
+):
+    try:
+        return obtenir_realisation(db, identifiant)
+    except RealisationIntrouvable as erreur:
+        raise HTTPException(status_code=404, detail=str(erreur)) from None
+
+
+@router.put("/seances/{identifiant}/realisation", response_model=RealisationRead)
+def confirmer_realisation_seance(
+    donnees: RealisationCreate,
+    identifiant: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    utilisateur: Utilisateur = Depends(autoriser_edition),
+):
+    try:
+        realisation = confirmer_realisation(
+            db, identifiant, donnees.duree_minutes, utilisateur.id,
+        )
+        resultat = RealisationRead.model_validate(realisation)
+        db.commit()
+        return resultat
+    except RealisationIntrouvable as erreur:
+        db.rollback()
+        raise HTTPException(status_code=404, detail=str(erreur)) from None
+    except RealisationInterdite as erreur:
+        db.rollback()
+        raise HTTPException(status_code=403, detail=str(erreur)) from None
+    except (RealisationInvalide, ConflitRealisation) as erreur:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(erreur)) from None
+    except (IntegrityError, DataError):
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Contrainte de base de donnees non respectee."
+        ) from None
