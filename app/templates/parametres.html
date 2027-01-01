@@ -22,6 +22,8 @@
         .user-avatar { width:35px; height:35px; background:#475569; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; }
         .user-info-text p { font-size:13px; font-weight:600; margin:0; }
         .user-info-text span { font-size:11px; color:#94a3b8; }
+        .logout-btn{margin-left:auto;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.logout-btn:hover{background:rgba(239,68,68,0.15);color:#fca5a5;border-color:rgba(239,68,68,0.3)}
         .main { flex:1; padding:30px 40px; }
         .header { margin-bottom:25px; }
         .header h1 { font-size:22px; font-weight:600; }
@@ -76,6 +78,7 @@
             <div class="user-profile">
                 <div class="user-avatar" id="user-avatar">—</div>
                 <div class="user-info-text"><p id="user-name">—</p><span id="user-role">—</span></div>
+                <button type="button" class="logout-btn" onclick="logout()" title="Se déconnecter">⏻</button>
             </div>
         </div>
     </div>
@@ -103,7 +106,8 @@
                 <div class="form-row">
                     <div class="form-group"><label>Nom *</label><input id="newNom" required></div>
                     <div class="form-group"><label>Prénom *</label><input id="newPrenom" required></div>
-                    <div class="form-group"><label>Email *</label><input id="newEmail" type="email" required></div>
+                    <div class="form-group"><label>Email *</label><input id="newEmail" type="email" required maxlength="255"></div>
+                    <div class="form-group"><label>Matricule *</label><input id="newMatricule" required maxlength="50"></div>
                 </div>
                 <div class="form-row">
                     <div class="form-group"><label>Rôle *</label>
@@ -115,13 +119,25 @@
                             <option value="admin">Admin</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Mot de passe *</label><input id="newPassword" type="password" required></div>
+                    <div class="form-group"><label>Mot de passe * (12 caractères minimum)</label><input id="newPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+                    <div class="form-group" id="groupeCreation"><label>Groupe (étudiant)</label><select id="newGroupe"><option value="">Non affecté</option></select></div>
                 </div>
                 <button type="submit" class="btn primary">➕ Créer l'utilisateur</button>
             </form>
         </div>
     </div>
 
+    <dialog id="activationDialog" class="card" style="margin:auto; width:min(420px,90vw); border:1px solid var(--border);">
+        <h3>Activer le compte</h3>
+        <form id="activationForm">
+            <div class="form-group"><label for="activationPassword">Nouveau mot de passe (12 caractères minimum)</label>
+                <input id="activationPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+            <div class="form-row" style="margin-top:12px">
+                <button type="submit" class="btn primary">Activer</button>
+                <button type="button" class="btn" id="activationCancel">Annuler</button>
+            </div>
+        </form>
+    </dialog>
     <div id="toast" class="toast"></div>
 
     <script>
@@ -132,7 +148,15 @@
             administration: { roles:['admin','scolarite','responsable_departement'], titre:'🏛️ Administration' },
         };
         let currentCat = 'etudiants';
-        let allUsers = [];
+        let allUsers = [], groupes = [], sections = [], promotions = [], utilisateurCourant = null;
+        let groupesCharges = false, activationId = null, mutationEnCours = false;
+        const el = (tag, text, cls) => {
+            const n = document.createElement(tag); n.textContent=String(text??'—'); if(cls)n.className=cls;return n;
+        };
+        async function logout() {
+            try { await fetch('/auth/logout', {credentials:'same-origin'}); } catch {}
+            location.href='/login';
+        }
 
         function appliquerNav(role) {
             const show=(id,ok)=>{const e=document.getElementById(id);if(e)e.style.display=ok?'':'none';};
@@ -164,7 +188,9 @@
             if (res.status === 401) { location.href = '/login'; throw new Error('Session expirée'); }
             if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
-                throw new Error(typeof err.detail === 'string' ? err.detail : 'Erreur ' + res.status);
+                const detail = err.detail;
+                const message=Array.isArray(detail)?detail.map(x=>typeof x==='string'?x:(x.loc?.slice(1).join('.')||'Champ')+' : '+(x.msg||'invalide')).join(' · '):typeof detail==='string'?detail:'Erreur '+res.status;
+                throw new Error(message);
             }
             return res.status === 204 ? null : res.json();
         }
@@ -172,7 +198,28 @@
             const t = $('toast'); t.textContent = msg; t.className = `toast ${type} show`;
             setTimeout(() => t.classList.remove('show'), 3500);
         }
-        function badgeRole(role) { return `<span class="badge ${role}">${role}</span>`; }
+        function badgeRole(role) { return el('span',role,'badge '+(['admin','scolarite','responsable_departement','enseignant','etudiant'].includes(role)?role:'')); }
+        function libelleGroupe(g) {
+            const section=sections.find(s=>s.id===g.section_id), promotion=promotions.find(p=>p.id===section?.promotion_id);
+            return [promotion?.code,section?.code,g.code].filter(Boolean).join(' / ');
+        }
+        function remplirGroupes(select, id=null) {
+            const choix=el('option','Non affecté');choix.value='';
+            select.replaceChildren(choix);
+            for(const g of groupes){const o=el('option',libelleGroupe(g));o.value=String(g.id);select.append(o);}
+            if(id!=null&&!groupes.some(g=>g.id===id)){const o=el('option','Groupe '+id);o.value=String(id);select.append(o);}
+            select.value=id==null?'':String(id); select.disabled=!groupesCharges;
+        }
+        function afficherGroupeCreation(){
+            $('groupeCreation').style.display=$('newRole').value==='etudiant'?'':'none';
+        }
+        async function chargerGroupes(){
+            try {
+                [groupes,sections,promotions]=await Promise.all(['groupes','sections','promotions'].map(n=>apiFetch('/api/referentiels/'+n)));
+                groupesCharges=true;
+            }catch(e){groupesCharges=false;showToast('Groupes indisponibles : '+e.message,'warning');}
+            remplirGroupes($('newGroupe'));afficherGroupeCreation();renderUsers();
+        }
 
         function afficherCategorie(cat, btn) {
             currentCat = cat;
@@ -184,44 +231,79 @@
 
         function renderUsers() {
             const list = $('usersList');
-            const roles = CATEGORIES[currentCat].roles;
-            const filtered = allUsers.filter(u => roles.includes(u.role));
-            if (filtered.length === 0) { list.innerHTML = '<div class="empty">Aucun utilisateur dans cette catégorie</div>'; return; }
-            list.innerHTML = `<table>
-                <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th></th></tr></thead>
-                <tbody>${filtered.map(u => `
-                    <tr>
-                        <td>${[u.nom, u.prenom].filter(Boolean).join(' ')}</td>
-                        <td>${u.email}</td>
-                        <td>${badgeRole(u.role)}</td>
-                        <td><span class="badge ${u.actif ? 'actif' : 'inactif'}">${u.actif ? 'Actif' : 'Inactif'}</span></td>
-                        <td><button class="btn small ${u.actif ? 'danger' : ''}" onclick="toggleUser(${u.id}, ${u.actif})">${u.actif ? 'Désactiver' : 'Activer'}</button></td>
-                    </tr>`).join('')}</tbody></table>`;
+            const filtered = allUsers.filter(u => CATEGORIES[currentCat].roles.includes(u.role));
+            if (!filtered.length) { list.replaceChildren(el('div','Aucun utilisateur dans cette catégorie','empty')); return; }
+            const table=el('table',''),head=el('thead',''),tr=el('tr',''),tbody=el('tbody','');
+            const noms=['Matricule','Nom','Email','Rôle','Statut',...(currentCat==='etudiants'?['Groupe']:[]),''];
+            tr.append(...noms.map(n=>el('th',n)));head.append(tr);table.append(head,tbody);
+            for(const u of filtered){
+                const row=el('tr',''),role=el('td',''),statut=el('td',''),action=el('td','');
+                role.append(badgeRole(u.role));
+                statut.append(el('span',u.actif?'Actif':'Inactif','badge '+(u.actif?'actif':'inactif')));
+                row.append(el('td',u.matricule),el('td',[u.nom,u.prenom].filter(Boolean).join(' ')),el('td',u.email),role,statut);
+                if(currentCat==='etudiants'){
+                    const cellule=el('td',''),select=el('select','');
+                    select.setAttribute('aria-label','Groupe de '+u.matricule);
+                    remplirGroupes(select,u.groupe_id);
+                    select.addEventListener('change',()=>affecterGroupe(u,select));
+                    cellule.append(select);row.append(cellule);
+                }
+                const bouton=el('button',u.actif?'Désactiver':'Activer','btn small'+(u.actif?' danger':''));
+                bouton.type='button';bouton.disabled=u.id===utilisateurCourant?.id&&u.actif;
+                bouton.addEventListener('click',()=>toggleUser(u));action.append(bouton);row.append(action);tbody.append(row);
+            }
+            list.replaceChildren(table);
         }
 
         async function loadUsers() {
-            try {
-                allUsers = await apiFetch('/api/admin/utilisateurs');
-                renderUsers();
-            } catch (e) {
-                $('usersList').innerHTML = `<div class="empty">Utilisateurs indisponibles : ${e.message}</div>`;
+            try { allUsers = await apiFetch('/api/admin/utilisateurs'); renderUsers(); }
+            catch (e) { $('usersList').replaceChildren(el('div','Utilisateurs indisponibles : '+e.message,'empty')); }
+        }
+        async function affecterGroupe(u,select){
+            if(mutationEnCours){select.value=u.groupe_id??'';return;}
+            mutationEnCours=true;select.disabled=true;
+            try{
+                await apiFetch('/api/admin/utilisateurs/'+u.id,{method:'PUT',body:{groupe_id:select.value?Number(select.value):null}});
+                showToast('Affectation enregistrée');await loadUsers();
+            }catch(e){select.value=u.groupe_id??'';showToast(e.message,'error');}
+            finally{mutationEnCours=false;select.disabled=!groupesCharges;}
+        }
+        async function toggleUser(u) {
+            if(mutationEnCours)return;
+            if(!u.actif){
+                activationId=u.id;$('activationPassword').value='';$('activationDialog').showModal();return;
             }
-        }
-        async function toggleUser(id, actif) {
+            if(!confirm('Désactiver ce compte ?'))return;
+            mutationEnCours=true;
             try {
-                await apiFetch(`/api/admin/utilisateurs/${id}`, { method:'PATCH', body:{ actif: !actif } });
-                showToast(`Utilisateur ${actif ? 'désactivé' : 'activé'}`, 'success');
-                loadUsers();
-            } catch (e) { showToast('❌ ' + e.message, 'error'); }
+                await apiFetch('/api/admin/utilisateurs/'+u.id, { method:'PUT', body:{actif:false} });
+                showToast('Utilisateur désactivé');await loadUsers();
+            } catch (e) { showToast(e.message,'error'); }
+            finally{mutationEnCours=false;}
         }
+        $('activationCancel').addEventListener('click',()=>$('activationDialog').close());
+        $('activationDialog').addEventListener('close',()=>{activationId=null;$('activationPassword').value='';});
+        $('activationForm').addEventListener('submit',async e=>{
+            e.preventDefault(); if(!activationId||mutationEnCours)return;
+            const id=activationId, password=$('activationPassword').value, btn=e.currentTarget.querySelector('[type="submit"]');
+            mutationEnCours=true;btn.disabled=true;
+            try{
+                await apiFetch('/api/admin/utilisateurs/'+id,{method:'PUT',body:{actif:true,mot_de_passe:password}});
+                $('activationDialog').close();showToast('Utilisateur activé');await loadUsers();
+            }catch(err){showToast(err.message,'error');}
+            finally{mutationEnCours=false;btn.disabled=false;$('activationPassword').value='';}
+        });
         async function createUser() {
-            const body = { nom: $('newNom').value, prenom: $('newPrenom').value, email: $('newEmail').value, role: $('newRole').value, mot_de_passe: $('newPassword').value };
+            if(mutationEnCours)return;
+            const body = {matricule:$('newMatricule').value.trim(),nom:$('newNom').value.trim(),prenom:$('newPrenom').value.trim(),email:$('newEmail').value.trim(),role:$('newRole').value,mot_de_passe:$('newPassword').value};
+            if(body.role==='etudiant'&&groupesCharges&&$('newGroupe').value)body.groupe_id=Number($('newGroupe').value);
+            if(body.mot_de_passe.length<12){showToast('Mot de passe : 12 caractères minimum.','error');return;}
+            mutationEnCours=true;const btn=$('createForm').querySelector('[type="submit"]');btn.disabled=true;
             try {
                 await apiFetch('/api/admin/utilisateurs', { method:'POST', body });
-                showToast('✅ Utilisateur créé', 'success');
-                $('createForm').reset();
-                loadUsers();
-            } catch (e) { showToast('❌ ' + e.message, 'error'); }
+                showToast('Utilisateur créé');$('createForm').reset();afficherGroupeCreation();await loadUsers();
+            } catch (e) { showToast(e.message,'error'); }
+            finally{mutationEnCours=false;btn.disabled=false;$('newPassword').value='';}
         }
         async function checkHealth() {
             try { const r = await fetch('/health'); if (r.ok) { $('health-dot').classList.remove('offline'); $('health-text').textContent='API connectée · /health OK'; } else throw 0; }
@@ -231,13 +313,14 @@
             try {
                 const me = await apiFetch('/auth/me');
                 if (me.role !== 'admin') { location.href = '/dashboard'; return; }
-                appliquerNav(me.role);
+                utilisateurCourant=me; appliquerNav(me.role);
                 $('user-name').textContent = [me.nom, me.prenom].filter(Boolean).join(' ') || '—';
                 $('user-role').textContent = me.role;
                 $('user-avatar').textContent = (me.nom || '?')[0].toUpperCase();
             } catch { location.href = '/login'; return; }
-            checkHealth(); loadUsers();
+            checkHealth(); await loadUsers(); await chargerGroupes();
         }
+        $('newRole').addEventListener('change',afficherGroupeCreation);
         document.addEventListener('DOMContentLoaded', init);
     </script>
 </body>

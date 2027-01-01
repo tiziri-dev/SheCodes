@@ -156,7 +156,7 @@
     <script>
         const $=id=>document.getElementById(id), JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
         const el=(tag,content,classe)=>{const n=document.createElement(tag);n.textContent=String(content??'—');if(classe)n.className=classe;return n;};
-        let user=null, creneaux=[], seances=[], indispos=[], voeu='aucun', origine=[], voeuOrigine='aucun', semaine=debutSemaine(), pret=false, chargeMax=null;
+        let user=null, creneaux=[], seances=[], indispos=[], voeu='aucun', origine=[], voeuOrigine='aucun', semaine=debutSemaine(), pret=false, chargeMax=null, sauvegarde=false, lectureSemaine=0;
 
         function appliquerNav(role) {
             const show=(id,ok)=>{const e=document.getElementById(id);if(e)e.style.display=ok?'':'none';};
@@ -185,12 +185,12 @@
             if(body!=null){headers['Content-Type']='application/json';body=JSON.stringify(body);}
             const r=await fetch(url,{credentials:'same-origin',method,headers,body});
             if(r.status===401){location.href='/login';throw Error('Session expirée');}
-            if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(typeof d.detail==='string'?d.detail:'Erreur '+r.status);}
+            if(!r.ok){const d=await r.json().catch(()=>({})),detail=d.detail;throw Error(Array.isArray(detail)?detail.map(x=>typeof x==='string'?x:x.msg||x.message||'Champ invalide').join(' · '):typeof detail==='string'?detail:'Erreur '+r.status);}
             return r.status===204?null:r.json();
         }
         function toast(msg,type='success'){const t=$('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>t.classList.remove('show'),4000);}
         async function checkHealth(){try{const r=await fetch('/health');if(!r.ok)throw Error();$('health-dot').classList.remove('offline');$('health-text').textContent='API connectée · /health OK';}catch{$('health-dot').classList.add('offline');$('health-text').textContent='API injoignable';}}
-        function radio(){document.querySelectorAll('input[name="voeu"]').forEach(x=>{x.checked=x.value===voeu;x.disabled=!pret;});}
+        function radio(){document.querySelectorAll('input[name="voeu"]').forEach(x=>{x.checked=x.value===voeu;x.disabled=!pret||sauvegarde;});}
         async function loadAll(){
             checkHealth();
             try{
@@ -209,9 +209,9 @@
         async function chargerSemaine(){
             $('semaineProfil').textContent=semaine+' – '+ajouterJours(semaine,6);
             const params=new URLSearchParams({date_debut:semaine,date_fin:ajouterJours(semaine,6)});
-            seances=await apiFetch('/api/seances?'+params);renderGrid();renderInfoVolume();
+            const id=++lectureSemaine, liste=await apiFetch('/api/seances?'+params);if(id!==lectureSemaine)return;seances=liste;renderGrid();renderInfoVolume();
         }
-        async function changerSemaine(n){if(!pret)return;semaine=ajouterJours(semaine,n*7);try{await chargerSemaine();}catch(e){toast(e.message,'error');}}
+        async function changerSemaine(n){if(!pret||sauvegarde)return;semaine=ajouterJours(semaine,n*7);try{await chargerSemaine();}catch(e){toast(e.message,'error');}}
         function slot(id){return creneaux.find(c=>c.id===Number(id));}
         function minutes(h){const p=String(h).split(':').map(Number);return p[0]*60+p[1]+(p[2]||0)/60;}
         function overlap(a,b){return a&&b&&minutes(a.heure_debut)<minutes(b.heure_fin)&&minutes(b.heure_debut)<minutes(a.heure_fin);}
@@ -246,10 +246,11 @@
                     if(cours.length){cell.classList.add('course');for(const s of exact.length?exact:cours.slice(0,1)){
                         const t=el('div','','course-info');t.append(el('strong',s.module_nom||s.intitule||'Cours'),el('div',[s.groupe_nom||s.section_nom,s.salle_nom].filter(Boolean).join(' · ')));cell.append(t);}
                     }else if(absencePour(d,c)){cell.classList.add('unavailable');}
-                    if(pret&&!cours.length)cell.addEventListener('click',()=>toggleIndispo(d,c));
+                    if(pret&&!sauvegarde&&!cours.length)cell.addEventListener('click',()=>toggleIndispo(d,c));
                 }}
         }
         function toggleIndispo(date,c){
+            if(sauvegarde)return;
             const i=absencePour(date,c);
             if(i){if(i.date_debut!==date||i.date_fin!==date||i.creneau_id!==c.id){toast('Retirez la déclaration complète depuis son récapitulatif.','warning');return;}
                 indispos=indispos.filter(x=>x!==i);
@@ -262,22 +263,24 @@
             indispos.forEach((i,idx)=>{
                 const ligne=el('div','','indispo-item'),s=slot(i.creneau_id);
                 ligne.append(el('span',i.date_debut+(i.date_fin!==i.date_debut?' – '+i.date_fin:'')+' · '+(s?heure(s.heure_debut)+' – '+heure(s.heure_fin):'Journée')));
-                const b=el('button','✕');b.type='button';b.title='Retirer';b.disabled=!pret;b.addEventListener('click',()=>{indispos.splice(idx,1);renderGrid();renderIndisposList();});ligne.append(b);c.append(ligne);
+                const b=el('button','✕');b.type='button';b.title='Retirer';b.disabled=!pret||sauvegarde;b.addEventListener('click',()=>{if(sauvegarde)return;indispos.splice(idx,1);renderGrid();renderIndisposList();});ligne.append(b);c.append(ligne);
             });
         }
         async function saveAll(){
-            if(!pret)return;
+            if(!pret||sauvegarde)return;
+            sauvegarde=true;$('btnEnregistrer').disabled=true;$('btnReset').disabled=true;radio();renderGrid();renderIndisposList();
             try{
                 const donnees=indispos.map(i=>({...(i.id?{id:i.id}:{}),creneau_id:i.creneau_id??null,date_debut:i.date_debut,date_fin:i.date_fin,motif:i.motif??null}));
-                await apiFetch('/api/indisponibilites',{method:'PUT',body:donnees});
-                origine=indispos=(await apiFetch('/api/indisponibilites')).map(i=>({...i}));
-                origine=origine.map(i=>({...i}));renderIndisposList();renderGrid();
-                await apiFetch('/api/voeux',{method:'PUT',body:{voeu}});voeuOrigine=voeu;
+                const enregistrees=await apiFetch('/api/indisponibilites',{method:'PUT',body:donnees});
+                indispos=enregistrees.map(i=>({...i}));origine=indispos.map(i=>({...i}));
+                const preference=await apiFetch('/api/voeux',{method:'PUT',body:{voeu}});
+                voeu=voeuOrigine=preference.voeu;chargeMax=preference.charge_horaire_max??null;renderInfoVolume();
                 toast('Indisponibilités et vœux enregistrés');
             }catch(e){toast('Enregistrement incomplet : '+e.message,'error');}
+            finally{sauvegarde=false;$('btnEnregistrer').disabled=false;$('btnReset').disabled=false;radio();renderGrid();renderIndisposList();}
         }
-        function resetAll(){if(!pret)return;indispos=origine.map(i=>({...i}));voeu=voeuOrigine;radio();renderGrid();renderIndisposList();toast('Modifications locales annulées','warning');}
-        document.addEventListener('change',e=>{if(e.target.name==='voeu'&&pret)voeu=e.target.value;});
+        function resetAll(){if(!pret||sauvegarde)return;indispos=origine.map(i=>({...i}));voeu=voeuOrigine;radio();renderGrid();renderIndisposList();toast('Modifications locales annulées','warning');}
+        document.addEventListener('change',e=>{if(e.target.name==='voeu'&&pret&&!sauvegarde)voeu=e.target.value;});
         document.addEventListener('DOMContentLoaded',()=>{radio();loadAll();});
     </script>
 </body>

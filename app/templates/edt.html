@@ -139,7 +139,7 @@
             </div>
         </div>
 
-        <div style="margin-bottom:15px; font-size:11px; color:var(--muted);">💡 Glissez-déposez un cours. Les conflits sont détectés en temps réel.</div>
+        <div style="margin-bottom:15px; font-size:11px; color:var(--muted);" id="aideEdition">💡 Complétez le formulaire puis ajoutez une séance ou glissez le bouton Ajouter sur un créneau. Glissez une séance existante pour la déplacer.</div>
 
         <div class="edt-layout">
             <div class="calendar-container">
@@ -148,7 +148,7 @@
             </div>
 
             <div class="side-panel">
-                <h3>➕ Ajouter une séance</h3>
+                <h3 id="titreFormSeance">➕ Ajouter une séance</h3>
                 <form onsubmit="event.preventDefault(); addSeance();" id="add-form">
                     <div class="form-group"><label>Module *</label><select id="formModule"></select></div>
                     <div class="form-group"><label>Enseignant *</label><select id="formEnseignant"></select></div>
@@ -161,7 +161,10 @@
                         <div class="form-group" style="flex:1;"><label>Jour *</label><select id="formJour"></select></div>
                         <div class="form-group" style="flex:1;"><label>Créneau *</label><select id="formCreneau"></select></div>
                     </div>
-                    <button type="submit" class="btn-add-seance">+ Ajouter la séance</button>
+                    <div id="validationSeance" aria-live="polite"></div>
+                    <button id="btnSeance" type="submit" class="btn-add-seance" draggable="true">+ Ajouter la séance</button>
+                    <button id="btnQuitterEdition" type="button" class="btn-action" style="display:none;margin-top:8px" onclick="quitterEdition();actualiserSuggestions();planifierVerification()">Retour à l’ajout</button>
+                    <button id="btnAnnulerSeance" type="button" class="btn-action" style="display:none;margin-top:8px" onclick="annulerSeance()">Annuler la séance</button>
                 </form>
                 <div class="suggestions">
                     <h4>💡 Créneaux libres suggérés</h4>
@@ -198,6 +201,9 @@
         let utilisateur = null, versions = [], version = null, seances = [];
         let enseignants = [], salles = [], groupes = [], sections = [], modules = [], creneaux = [], promotions = [];
         let semaine = debutSemaine(), apiDisponible = false, chargement = 0, requeteSuggestions = 0;
+        let seanceEdition = null, mutationEnCours = false, verificationId = 0, minuteurVerification = null;
+        // JavaScript getUTCDay() utilise dimanche=0 : ne pas remplacer JOURS
+        // par l'ordre Python lundi=0. Les dates et créneaux réels sont transmis tels quels.
         const gestion = () => ROLES_GESTION.includes(utilisateur?.role);
         const edition = () => apiDisponible && ROLES_EDITION.includes(utilisateur?.role) && version?.statut === 'brouillon';
         const libelle = (texte) => String(texte ?? '—');
@@ -310,7 +316,7 @@
                     ].map(n=>apiFetch('/api/referentiels/'+n)).concat(apiFetch('/api/versions')));
                     version = versions.find(v=>ROLES_EDITION.includes(utilisateur.role) && v.statut==='brouillon') ||
                         versions.find(v=>utilisateur.role==='responsable_departement' && v.statut==='brouillon') ||
-                        versions.find(v=>v.statut==='publiee') || versions[0] || null;
+                        versions.find(v=>v.statut==='publiee') || versions.find(v=>v.statut!=='archivee') || null;
                     renderVersions();
                 }
                 apiDisponible = true;
@@ -331,12 +337,12 @@
             $('versionChoisie').value=version ? version.id : '';
         }
         async function changerVersion() {
-            version = parId(versions,$('versionChoisie').value) || null;
+            quitterEdition(); version = parId(versions,$('versionChoisie').value) || null;
             appliquerDroits(); await rechargerPlanning();
         }
         async function actualiserVersions(id) {
             versions=await apiFetch('/api/versions');
-            version=parId(versions,id) || null; renderVersions(); appliquerDroits();
+            quitterEdition(); version=parId(versions,id) || null; renderVersions(); appliquerDroits();
         }
         async function nouvelleVersion() {
             const p=Number($('promotionNouvelleVersion').value);
@@ -349,7 +355,7 @@
             } catch(e){showToast(e.message,'error');}
         }
         async function changerSemaine(n) {
-            semaine=ajouterJours(semaine,n*7);
+            quitterEdition(); semaine=ajouterJours(semaine,n*7);
             await rechargerPlanning();
         }
 
@@ -363,10 +369,11 @@
                 remplirFormulaire(); renderGrid(); appliquerDroits();
                 if (gestion() && version) {
                     chargerConflits(jeton); chargerVolumes(jeton); chargerIndisponibilites(jeton);
-                    actualiserSuggestions();
+                    actualiserSuggestions(); planifierVerification();
                 } else {
                     afficherErreur('volumeHoraire','Aucune version sélectionnée');
                     afficherErreur('conflictsList','Aucune version sélectionnée');
+                    afficherErreur('indispoList','Aucune version sélectionnée');$('conflictCountBadge').textContent='—';
                 }
             } catch(e){
                 if(jeton!==chargement)return;
@@ -396,33 +403,96 @@
         function choisirCible() {
             const section=$('formCible').value==='section';
             $('formGroupe').parentElement.hidden=section;
+            $('formGroupe').parentElement.style.display=section?'none':'';
             $('formSection').parentElement.hidden=!section;
-            actualiserSuggestions();
+            $('formSection').parentElement.style.display=section?'':'none';
+            actualiserSuggestions(); planifierVerification();
         }
-        function lireFormulaire() {
+        function lireFormulaire(cible={}) {
             const section=$('formCible').value==='section';
             const d={
                 version_id:version?.id,module_id:Number($('formModule').value),
                 enseignant_id:Number($('formEnseignant').value), salle_id:Number($('formSalle').value),
                 groupe_id:section?null:Number($('formGroupe').value),
                 section_id:section?Number($('formSection').value):null,
-                creneau_id:Number($('formCreneau').value),date_seance:$('formJour').value,
+                creneau_id:cible.creneau_id??Number($('formCreneau').value),date_seance:cible.date_seance??$('formJour').value,
                 type_seance:$('formType').value,
             };
             if (!d.version_id || !d.module_id || !d.enseignant_id || !d.salle_id || !d.creneau_id ||
                 !d.date_seance || !(d.groupe_id || d.section_id)) throw new Error('Complétez tous les champs obligatoires.');
             return d;
         }
-        async function addSeance() {
-            if(!edition())return showToast('Sélectionnez un brouillon modifiable.', 'warning');
-            try {
-                const donnees=lireFormulaire();
-                const verification=await apiFetch('/api/seances/check-conflicts',{method:'POST',body:donnees});
-                const conflits=verification.conflits ?? verification.conflicts ?? [];
-                if(conflits.length)throw new Error(conflits.join(' · '));
-                await apiFetch('/api/seances',{method:'POST',body:donnees});
-                await rechargerPlanning(); await chargerNotifications();showToast('Séance enregistrée');
-            }catch(e){showToast(e.message,'error');}
+        function afficherVerification(conflits, message='') {
+            const zone=$('validationSeance');
+            zone.replaceChildren();
+            if(conflits.length)for(const c of conflits)zone.append(texte('div',c,'conflict-item'));
+            else if(message)zone.append(texte('div',message,'no-conflicts'));
+        }
+        function planifierVerification(){
+            clearTimeout(minuteurVerification);const id=++verificationId;
+            if(!edition()||mutationEnCours){afficherVerification([]);return;}
+            if(seanceEdition){afficherVerification([],'La modification sera vérifiée par le serveur lors de l’enregistrement.');return;}
+            let donnees;
+            try{donnees=lireFormulaire();}catch{afficherVerification([]);return;}
+            minuteurVerification=setTimeout(async()=>{
+                try{
+                    const res=await apiFetch('/api/seances/check-conflicts',{method:'POST',body:donnees});
+                    if(id===verificationId&&edition()&&!seanceEdition)afficherVerification(res.conflits||[],'Créneau compatible');
+                }catch(e){if(id===verificationId)afficherVerification([e.message]);}
+            },220);
+        }
+        function quitterEdition(){
+            seanceEdition=null;verificationId++;clearTimeout(minuteurVerification);
+            $('titreFormSeance').textContent='➕ Ajouter une séance';
+            $('btnSeance').textContent='+ Ajouter la séance';$('btnSeance').draggable=true;
+            $('btnQuitterEdition').style.display='none';$('btnAnnulerSeance').style.display='none';
+            afficherVerification([]);
+        }
+        function ouvrirEdition(s){
+            if(!edition()||mutationEnCours)return;
+            seanceEdition=s.id;verificationId++;clearTimeout(minuteurVerification);
+            $('titreFormSeance').textContent='Modifier la séance';
+            $('btnSeance').textContent='Enregistrer la modification';$('btnSeance').draggable=false;
+            $('btnQuitterEdition').style.display='';$('btnAnnulerSeance').style.display='';
+            $('formModule').value=s.module_id; $('formEnseignant').value=s.enseignant_id??'';
+            $('formType').value=s.type_seance; $('formCible').value=s.groupe_id?'groupe':'section';
+            $('formGroupe').value=s.groupe_id??''; $('formSection').value=s.section_id??'';
+            $('formSalle').value=s.salle_id??''; $('formJour').value=s.date_seance;
+            remplirCreneaux(); $('formCreneau').value=s.creneau_id??''; choisirCible();
+            afficherVerification([],'La modification sera vérifiée par le serveur lors de l’enregistrement.');
+            $('add-form').scrollIntoView({block:'nearest',behavior:'smooth'});
+        }
+        async function ajouterOuModifier(cible={}){
+            if(!edition()||mutationEnCours)return;
+            let donnees;
+            try{donnees=lireFormulaire(cible);}catch(e){showToast(e.message,'warning');return;}
+            mutationEnCours=true;$('btnSeance').disabled=true;verificationId++;clearTimeout(minuteurVerification);
+            const id=seanceEdition;
+            try{
+                if(id){
+                    const {version_id,...modification}=donnees;
+                    await apiFetch('/api/seances/'+id,{method:'PATCH',body:modification});
+                }else{
+                    const verification=await apiFetch('/api/seances/check-conflicts',{method:'POST',body:donnees});
+                    const conflits=verification.conflits||[];
+                    if(conflits.length){afficherVerification(conflits);throw Error(conflits.join(' · '));}
+                    await apiFetch('/api/seances',{method:'POST',body:donnees});
+                }
+                quitterEdition();await rechargerPlanning();await chargerNotifications();
+                showToast(id?'Séance modifiée':'Séance enregistrée');
+            }catch(e){afficherVerification([e.message]);showToast(e.message,'error');}
+            finally{mutationEnCours=false;$('btnSeance').disabled=false;}
+        }
+        async function addSeance() { await ajouterOuModifier(); }
+        async function annulerSeance(){
+            if(!edition()||!seanceEdition||mutationEnCours)return;
+            if(!confirm('Annuler cette séance du brouillon ? Elle ne sera plus affichée dans l’EDT publié.'))return;
+            mutationEnCours=true;
+            try{
+                await apiFetch('/api/seances/'+seanceEdition,{method:'PATCH',body:{statut:'annulee'}});
+                quitterEdition();await rechargerPlanning();showToast('Séance annulée dans le brouillon');
+            }catch(e){afficherVerification([e.message]);showToast(e.message,'error');}
+            finally{mutationEnCours=false;}
         }
 
         function renderGrid() {
@@ -440,7 +510,7 @@
             const hauteurs=lignes.map(k=>Math.max(90,...jours.map(j=>{
                 const matches=creneaux.filter(c=>c.jour_semaine.trim().toLowerCase()===nomJour(j) &&
                     heure(c.heure_debut)+'|'+heure(c.heure_fin)===k).map(c=>c.id);
-                return seances.filter(s=>s.date_seance===j && matches.includes(s.creneau_id)).length*85;
+                return seances.filter(s=>s.date_seance===j && matches.includes(s.creneau_id) && s.statut!=='annulee').length*(edition()?112:85);
             })));
             lignes.forEach((k,i)=>{const t=texte('div',k.replace('|',' – '),'time-slot');t.style.height=hauteurs[i]+'px';timeCol.append(t);});
             for(const j of jours){
@@ -462,6 +532,7 @@
                         bloc.append(texte('h4',d.module),texte('p',d.cible+' – '+d.salle),texte('p',d.enseignant,'room'));
                         bloc.draggable=edition();
                         if(bloc.draggable){
+                            const modifier=texte('button','Modifier','btn-action');modifier.type='button';modifier.style.padding='2px 6px';modifier.style.marginTop='4px';modifier.draggable=false;modifier.addEventListener('click',()=>ouvrirEdition(s));bloc.append(modifier);
                             bloc.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(s.id));e.dataTransfer.effectAllowed='move';bloc.classList.add('dragging');});
                             bloc.addEventListener('dragend',()=>bloc.classList.remove('dragging'));
                         }
@@ -472,12 +543,19 @@
         }
         async function deplacerSeance(e,cellule,jour,creneauId){
             e.preventDefault();cellule.classList.remove('drag-over-free');
+            if(!edition()||mutationEnCours)return;
+            if(e.dataTransfer.getData('application/x-shecodes-nouvelle-seance')==='1'&&!seanceEdition){
+                $('formJour').value=jour;remplirCreneaux();$('formCreneau').value=creneauId;
+                await ajouterOuModifier({date_seance:jour,creneau_id:creneauId});return;
+            }
             const id=Number(e.dataTransfer.getData('text/plain'));
-            if(!edition()||!seances.some(s=>s.id===id))return;
+            if(!seances.some(s=>s.id===id))return;
+            mutationEnCours=true;
             try{
                 await apiFetch('/api/seances/'+id,{method:'PATCH',body:{date_seance:jour,creneau_id:creneauId}});
-                await rechargerPlanning();await chargerNotifications();showToast('Séance déplacée');
-            }catch(err){showToast(err.message,'error');}
+                quitterEdition();await rechargerPlanning();await chargerNotifications();showToast('Séance déplacée');
+            }catch(err){cellule.classList.add('drag-over-conflict');setTimeout(()=>cellule.classList.remove('drag-over-conflict'),1200);showToast(err.message,'error');}
+            finally{mutationEnCours=false;}
         }
 
         async function chargerConflits(jeton) {
@@ -522,6 +600,7 @@
         async function actualiserSuggestions(){
             const jeton=++requeteSuggestions;
             if(!edition())return;
+            if(seanceEdition){afficherErreur('suggestionsList','Les suggestions sont proposées lors de l’ajout d’une nouvelle séance.');return;}
             const groupe=parId(groupes,$('formGroupe').value), ens=$('formEnseignant').value, date=$('formJour').value;
             if($('formCible').value==='section'||!groupe||!ens||!date){
                 afficherErreur('suggestionsList','Sélectionnez un groupe, un enseignant et un jour.');return;
@@ -536,7 +615,7 @@
                     const bouton=texte('button','','suggestion-item');bouton.type='button';
                     bouton.style.width='100%';bouton.style.textAlign='left';bouton.style.border='0';
                     bouton.append(texte('strong',nomSalle(parId(salles,s.salle_id))),texte('small',afficherDate(s.date_seance)+' · '+heure(s.heure_debut)+' – '+heure(s.heure_fin)));
-                    bouton.addEventListener('click',()=>{$('formJour').value=s.date_seance;remplirCreneaux();$('formCreneau').value=s.creneau_id;$('formSalle').value=s.salle_id;showToast('Créneau sélectionné. Validez la séance.');});
+                    bouton.addEventListener('click',()=>{$('formJour').value=s.date_seance;remplirCreneaux();$('formCreneau').value=s.creneau_id;$('formSalle').value=s.salle_id;planifierVerification();showToast('Créneau sélectionné. Validez la séance.');});
                     $('suggestionsList').append(bouton);
                 }
                 if(!propositions.length)afficherErreur('suggestionsList','Aucun créneau libre');
@@ -588,6 +667,7 @@
             masquer('btnRouvrir',gestionnaire&&version?.statut==='en_validation');
             $('add-form').style.display=edition()?'':'none';
             document.querySelector('.side-panel h3').style.display=edition()?'':'none';
+            $('aideEdition').style.display=edition()?'':'none';
             document.querySelector('.suggestions').style.display=edition()?'':'none';
             document.querySelectorAll('.volume-box').forEach(el=>el.style.display=administratif?'':'none');
             document.querySelector('.conflicts-panel').style.display=administratif?'':'none';
@@ -601,8 +681,12 @@
         }
         document.addEventListener('DOMContentLoaded',()=>{
             $('formCible').addEventListener('change',choisirCible);
-            $('formJour').addEventListener('change',()=>{remplirCreneaux();actualiserSuggestions();});
-            ['formGroupe','formEnseignant','formModule'].forEach(id=>$(id).addEventListener('change',actualiserSuggestions));
+            $('formJour').addEventListener('change',()=>{remplirCreneaux();actualiserSuggestions();planifierVerification();});
+            ['formGroupe','formSection','formEnseignant','formModule','formSalle','formType','formCreneau'].forEach(id=>$(id).addEventListener('change',()=>{actualiserSuggestions();planifierVerification();}));
+            $('btnSeance').addEventListener('dragstart',e=>{
+                if(!edition()||seanceEdition||mutationEnCours){e.preventDefault();return;}
+                e.dataTransfer.setData('application/x-shecodes-nouvelle-seance','1');e.dataTransfer.effectAllowed='copy';
+            });
             choisirCible();loadAll();
         });
     </script>

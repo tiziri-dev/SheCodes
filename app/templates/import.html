@@ -96,7 +96,7 @@
                     <select id="typeDonnee">
                         <option value="enseignants">👨‍🏫 Enseignants</option>
                         <option value="salles">🏢 Salles</option>
-                        <option value="groupes">👥 Groupes / Étudiants</option>
+                        <option value="groupes">👥 Groupes</option>
                         <option value="modules">📚 Modules</option>
                         <option value="creneaux">🕐 Créneaux</option>
                         <option value="promotions">🎓 Promotions</option>
@@ -110,7 +110,7 @@
                     <div class="drop-zone" id="dropZone">
                         <span class="icon">📄</span>
                         <p id="dropText">Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span></p>
-                        <input type="file" id="fileInput" accept=".csv">
+                        <input type="file" id="fileInput" accept=".csv,text/csv">
                     </div>
                     <div id="fileInfo" class="file-info"></div>
                 </div>
@@ -126,7 +126,7 @@
                     </table>
                 </div>
 
-                <button type="submit" class="btn-submit" id="submitBtn">Importer les données</button>
+                <button type="submit" class="btn-submit" id="submitBtn" disabled>Importer les données</button>
             </form>
 
             <div id="successMessage" class="success-msg"></div>
@@ -138,15 +138,17 @@
     <div id="toast" class="toast"></div>
 
     <script>
-        const FORMATS = {
-            enseignants: { colonnes:['nom','prenom','email','grade?','specialite?'], exemple:'Benali, Ahmed, ahmed.benali@univ.dz, MCA, Informatique' },
-            salles: { colonnes:['bloc','numero','capacite','type_salle?'], exemple:'A, 101, 30, td' },
-            groupes: { colonnes:['code','effectif','section_id'], exemple:'G1, 30, 1' },
-            modules: { colonnes:['intitule','volume_horaire_prevu?','type_salle_requis?'], exemple:'Algorithmique, 45, td' },
-            creneaux: { colonnes:['jour_semaine','heure_debut','heure_fin'], exemple:'lundi, 08:00, 10:00' },
-            promotions: { colonnes:['code'], exemple:'L3-INFO-2026' },
-            sections: { colonnes:['code','effectif','promotion_id'], exemple:'S1, 60, 1' },
+        // Les en-têtes sont fournis par l'API ; les exemples ne sont pas des données réelles.
+        const EXEMPLES = {
+            enseignants: 'ENS001,Benali,Ahmed,enseignant@example.org',
+            salles: '101,A,td,30',
+            groupes: '1,G1,30',
+            modules: 'ALGO,Algorithmique,S1,45,td',
+            creneaux: 'lundi,08:00,10:00',
+            promotions: 'L3-INFO-2026,lmd,Informatique,L3,2026-2027',
+            sections: '1,S1,60',
         };
+        let formatCourant = null, requeteFormat = 0, apercuId = 0, importEnCours = false;
 
         const $ = id => document.getElementById(id);
         const dropZone = $('dropZone'), fileInput = $('fileInput'), dropText = $('dropText'),
@@ -172,6 +174,11 @@
             return p.length === 2 ? decodeURIComponent(p.pop().split(';').shift()) : null;
         }
 
+        function messageErreur(payload, status) {
+            const detail = payload?.detail ?? payload?.message;
+            if (Array.isArray(detail)) return detail.map(e => typeof e === 'string' ? e : e.msg || e.message || 'Champ invalide').join(' · ');
+            return typeof detail === 'string' ? detail : 'Erreur HTTP ' + status;
+        }
         async function apiFetch(url, options = {}) {
             const method = (options.method || 'GET').toUpperCase();
             const headers = { Accept:'application/json', ...(options.headers || {}) };
@@ -179,14 +186,16 @@
                 const csrf = getCookie('csrf_token');
                 if (csrf) headers['X-CSRF-Token'] = csrf;
             }
+            // FormData fixe automatiquement le Content-Type et sa boundary.
             const res = await fetch(url, { credentials:'same-origin', ...options, method, headers });
             if (res.status === 401) { location.href = '/login'; throw new Error('Session expirée'); }
+            const data = res.status === 204 ? null : await res.json().catch(() => null);
             if (!res.ok) {
-                const err = await res.json().catch(() => ({}));
-                const detail = err.detail ?? err.message;
-                throw new Error(typeof detail === 'string' ? detail : 'Erreur ' + res.status);
+                const erreur = new Error(messageErreur(data, res.status));
+                erreur.status = res.status; erreur.payload = data;
+                throw erreur;
             }
-            return res.status === 204 ? null : res.json();
+            return data;
         }
 
         function showToast(msg, type='success') {
@@ -194,75 +203,144 @@
             setTimeout(() => t.classList.remove('show'), 3500);
         }
 
-        function updateFormat() {
-            const f = FORMATS[typeDonnee.value];
-            refInfo.innerHTML = `📋 Format attendu : <strong>${f.colonnes.join(', ')}</strong><br><span style="font-size:11px;color:#94a3b8;">Exemple : ${f.exemple}</span>`;
+        const creer = (tag, text, classe) => {
+            const n = document.createElement(tag);
+            n.textContent = String(text ?? '');
+            if (classe) n.className = classe;
+            return n;
+        };
+        function resetFichier() {
+            apercuId++;
             fileInput.value = ''; fileInfo.style.display='none'; preview.style.display='none';
-            dropText.innerHTML = 'Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span>';
+            dropText.replaceChildren(document.createTextNode('Glissez-déposez votre fichier ici ou '), creer('span','cliquez pour parcourir'));
+        }
+        function resetMessages() {
+            for (const id of ['successMessage','errorMessage','errorsList']) $(id).style.display='none';
+            $('errorsList').replaceChildren();
+        }
+        async function updateFormat() {
+            const choix = typeDonnee.value, id = ++requeteFormat;
+            formatCourant = null;
+            $('submitBtn').disabled = true;
+            resetFichier(); resetMessages();
+            refInfo.textContent = 'Chargement des colonnes attendues…';
+            try {
+                const f = await apiFetch('/api/referentiels/'+encodeURIComponent(choix)+'/colonnes-csv');
+                if (id !== requeteFormat) return;
+                if (!Array.isArray(f?.obligatoires) || !Array.isArray(f?.facultatives)) throw Error('Format de colonnes inattendu');
+                formatCourant = f;
+                const exemple = EXEMPLES[choix];
+                refInfo.replaceChildren(
+                    document.createTextNode('📋 Colonnes obligatoires : '), creer('strong',f.obligatoires.join(', ')),
+                    creer('br'), creer('span','Facultatives : '+(f.facultatives.join(', ') || 'aucune')),
+                    creer('br'), creer('span','En-tête : '+f.obligatoires.join(',')),
+                    creer('br'), creer('span','Exemple fictif : '+exemple)
+                );
+                if (choix === 'sections' || choix === 'groupes') {
+                    refInfo.append(creer('br'),creer('span','Utilisez un identifiant de promotion ou de section réellement présent en base.'));
+                }
+                if (choix === 'enseignants') {
+                    refInfo.append(creer('br'),creer('span','Les comptes importés sont inactifs : activez-les dans Paramètres avec un mot de passe.'));
+                }
+                $('submitBtn').disabled = false;
+            } catch(e) {
+                if (id === requeteFormat) refInfo.textContent = 'Impossible de lire le format attendu : '+e.message;
+            }
         }
 
         typeDonnee.addEventListener('change', updateFormat);
-        dropZone.addEventListener('click', () => fileInput.click());
-        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('click', e => { if (e.target !== fileInput && !importEnCours) fileInput.click(); });
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); if (!importEnCours) dropZone.classList.add('dragover'); });
         dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-        dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; handleFile(); } });
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault(); dropZone.classList.remove('dragover');
+            if (!importEnCours && e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; handleFile(); }
+        });
         fileInput.addEventListener('change', handleFile);
 
-        function handleFile() {
-            if (!fileInput.files.length) return;
-            const file = fileInput.files[0];
-            if (!file.name.toLowerCase().endsWith('.csv')) {
-                showToast('❌ Le fichier doit être au format .csv', 'error'); fileInput.value = ''; return;
+        // Aperçu uniquement : le serveur reste responsable de la validation complète.
+        // Gère les virgules, points-virgules, guillemets échappés et retours dans les champs.
+        function lireCSV(texte) {
+            texte = texte.replace(/^\uFEFF/, '');
+            const premiere = texte.split(/\r?\n/,1)[0];
+            const separateur = premiere.includes(';') ? ';' : ',';
+            const rows = []; let row = [], champ = '', guillemets = false;
+            const finirChamp = () => { row.push(champ); champ=''; };
+            const finirLigne = () => { finirChamp(); if(row.some(c=>c.trim())) rows.push(row); row=[]; };
+            for(let i=0;i<texte.length;i++){
+                const c=texte[i];
+                if(c==='"'){
+                    if(guillemets && texte[i+1]==='"'){champ+='"';i++;}
+                    else guillemets=!guillemets;
+                }else if(c===separateur && !guillemets) finirChamp();
+                else if((c==='\n'||c==='\r')&&!guillemets){
+                    if(c==='\r'&&texte[i+1]==='\n')i++;
+                    finirLigne();
+                }else champ+=c;
             }
-            dropText.innerHTML = `Fichier sélectionné : <span>${file.name}</span>`;
-            fileInfo.style.display = 'block';
-            fileInfo.textContent = `📄 ${file.name} (${(file.size/1024).toFixed(2)} Ko)`;
-            const reader = new FileReader();
-            reader.onload = e => {
-                const lines = e.target.result.split('\n').filter(l => l.trim() !== '');
-                if (lines.length < 2) { showToast('❌ Fichier CSV vide ou invalide', 'error'); preview.style.display='none'; return; }
-                const headers = lines[0].split(',').map(h => h.trim());
-                const rows = lines.slice(1,4).map(l => l.split(',').map(c => c.trim()));
-                $('previewHead').innerHTML = '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
-                $('previewBody').innerHTML = rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
-                $('rowCount').textContent = `${lines.length-1} lignes`;
-                preview.style.display = 'block';
-            };
-            reader.readAsText(file);
+            if(guillemets)throw Error('Guillemet non fermé dans le CSV.');
+            if(champ||row.length) finirLigne();
+            return rows;
         }
-
+        async function handleFile() {
+            const id = ++apercuId;
+            preview.style.display='none'; resetMessages();
+            const file = fileInput.files[0];
+            if (!file) return;
+            if (!file.name.toLowerCase().endsWith('.csv') || file.size > 5 * 1024 * 1024 || file.size===0) {
+                resetFichier(); showToast('Choisissez un CSV non vide de 5 Mio maximum.', 'error'); return;
+            }
+            dropText.replaceChildren(document.createTextNode('Fichier sélectionné : '),creer('span',file.name));
+            fileInfo.style.display = 'block';
+            fileInfo.textContent = '📄 '+file.name+' ('+(file.size/1024).toFixed(2)+' Ko)';
+            try {
+                const rows= lireCSV(await file.text());
+                if(id!==apercuId)return;
+                if(rows.length<2)throw Error('Aucune ligne de données détectée dans l’aperçu.');
+                const entete=creer('tr','');entete.append(...rows[0].map(h=>creer('th',h.trim())));
+                $('previewHead').replaceChildren(entete);
+                $('previewBody').replaceChildren(...rows.slice(1,4).map(r=>{
+                    const tr=creer('tr','');tr.append(...r.map(c=>creer('td',c)));return tr;
+                }));
+                $('rowCount').textContent = (rows.length-1)+' ligne(s)';
+                preview.style.display='block';
+            } catch(e) {
+                if(id===apercuId)showToast('Aperçu indisponible : '+e.message,'warning');
+            }
+        }
         $('importForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!fileInput.files.length) { showToast('⚠ Sélectionnez un fichier', 'warning'); return; }
+            if (importEnCours || !formatCourant) return;
+            const fichier=fileInput.files[0];
+            if (!fichier || !fichier.name.toLowerCase().endsWith('.csv') || !fichier.size || fichier.size>5*1024*1024) {
+                showToast('Sélectionnez un CSV non vide de 5 Mio maximum.', 'warning'); return;
+            }
             const btn = $('submitBtn');
-            btn.textContent = 'Importation en cours...'; btn.disabled = true;
-            $('successMessage').style.display='none';
-            $('errorMessage').style.display='none';
-            $('errorsList').style.display='none';
-
+            importEnCours=true; btn.textContent = 'Importation en cours...'; btn.disabled = true;
+            typeDonnee.disabled=true; fileInput.disabled=true; resetMessages();
             const fd = new FormData();
-            fd.append('file', fileInput.files[0]);
-            fd.append('type_donnee', typeDonnee.value);
+            fd.append('fichier', fichier);
+            fd.append('ressource', typeDonnee.value);
 
             try {
-                const res = await apiFetch('/api/import', { method:'POST', body: fd });
-                const lignesOk = res.lignes_ok ?? res.imported ?? res.ok ?? 0;
-                const erreurs = res.erreurs || res.errors || [];
-                $('successMessage').textContent = `✅ ${lignesOk} ligne(s) importée(s) avec succès.`;
+                const res = await apiFetch('/api/referentiels/import-csv', { method:'POST', body: fd });
+                if (!Number.isInteger(res?.importes) || !Array.isArray(res?.erreurs)) throw Error('Réponse d’importation inattendue.');
+                if (res.erreurs.length) { const err=Error('Import annulé');err.payload=res;throw err; }
+                $('successMessage').textContent = '✅ '+res.importes+' ligne(s) enregistrée(s) en base.';
                 $('successMessage').style.display = 'block';
-                if (erreurs.length) {
-                    $('errorsList').innerHTML = erreurs.map(x => `<div class="err-row">Ligne ${x.ligne ?? '?'} : ${x.message ?? x}</div>`).join('');
-                    $('errorsList').style.display = 'block';
-                }
-                showToast(`✅ Import terminé (${lignesOk} lignes)`, 'success');
-                fileInput.value = ''; fileInfo.style.display='none'; preview.style.display='none';
-                dropText.innerHTML = 'Glissez-déposez votre fichier ici ou <span>cliquez pour parcourir</span>';
+                showToast('Import terminé ('+res.importes+' lignes)', 'success'); resetFichier();
             } catch (err) {
-                $('errorMessage').textContent = `❌ ${err.message}`;
-                $('errorMessage').style.display = 'block';
-                showToast('❌ ' + err.message, 'error');
+                const erreurs=err.payload?.erreurs;
+                if(Array.isArray(erreurs)&&erreurs.length){
+                    $('errorMessage').textContent='❌ Import refusé : aucune ligne enregistrée.';
+                    $('errorsList').replaceChildren(...erreurs.map(x=>creer('div','Ligne '+(x.ligne??'?')+' : '+(x.message??'Donnée invalide'),'err-row')));
+                    $('errorsList').style.display='block';
+                }else $('errorMessage').textContent='❌ '+err.message;
+                $('errorMessage').style.display='block';
+                showToast($('errorMessage').textContent,'error');
             } finally {
-                btn.textContent = 'Importer les données'; btn.disabled = false;
+                importEnCours=false; typeDonnee.disabled=false; fileInput.disabled=false;
+                btn.textContent='Importer les données';btn.disabled=!formatCourant;
             }
         });
 
@@ -275,12 +353,13 @@
                 $('user-name').textContent = [me.nom, me.prenom].filter(Boolean).join(' ') || '—';
                 $('user-role').textContent = role || '—';
                 $('user-avatar').textContent = (me.nom || '?')[0].toUpperCase();
+                await updateFormat();
             } catch { location.href = '/login'; return; }
             try { const r = await fetch('/health'); if (r.ok) { $('health-dot').classList.remove('offline'); $('health-text').textContent='API connectée · /health OK'; } else throw 0; }
             catch { $('health-dot').classList.add('offline'); $('health-text').textContent='API injoignable'; }
         }
 
-        document.addEventListener('DOMContentLoaded', () => { updateFormat(); init(); });
+        document.addEventListener('DOMContentLoaded', init);
     </script>
 </body>
 </html>
