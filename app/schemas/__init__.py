@@ -1,3 +1,4 @@
+
 """Exports des schemas Pydantic metier de SheCodes."""
 
 from app.schemas.indisponibilite import (
@@ -16,6 +17,9 @@ from app.schemas.referentiels import (
     EnseignantCreate,
     EnseignantRead,
     EnseignantUpdate,
+    EtudiantCreate,
+    EtudiantRead,
+    EtudiantUpdate,
     ErreurImport,
     GroupeCreate,
     GroupeRead,
@@ -53,6 +57,9 @@ __all__ = [
     "EnseignantCreate",
     "EnseignantRead",
     "EnseignantUpdate",
+    "EtudiantCreate",
+    "EtudiantRead",
+    "EtudiantUpdate",
     "ErreurImport",
     "GroupeCreate",
     "GroupeRead",

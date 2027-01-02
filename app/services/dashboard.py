@@ -3,13 +3,14 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
     Creneau,
     Enseignant,
     Module,
+    RealisationSeance,
     Salle,
     Seance,
     StatutSeance,
@@ -215,6 +216,18 @@ def calculer_statistiques(
             "charge_horaire_max": enseignant.charge_horaire_max,
         })
 
+    secondes_realisees = dict(db.execute(
+        select(
+            RealisationSeance.module_id,
+            func.sum(RealisationSeance.duree_secondes),
+        )
+        .where(
+            RealisationSeance.date_seance >= debut,
+            RealisationSeance.date_seance <= fin,
+        )
+        .group_by(RealisationSeance.module_id)
+    ).all())
+
     statistiques_modules = [{
         "module_id": module.id,
         "code": module.code,
@@ -222,6 +235,7 @@ def calculer_statistiques(
         "nombre_seances": compte_modules[module.id],
         "volume_horaire_prevu": module.volume_horaire_prevu,
         "heures_planifiees": _heures(heures_modules[module.id]),
+        "heures_realisees": _heures(secondes_realisees.get(module.id, 0)),
     } for module in modules]
 
     # Une salle est libre uniquement si aucun de ses créneaux occupés
