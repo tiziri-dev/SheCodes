@@ -1,16 +1,21 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+import logging
 import os
 import secrets
 
 from app.database import get_db
+from app.limite_connexion import effacer_echecs, noter_echec, secondes_restantes
 from app.models.utilisateur import Utilisateur
-from app.security import create_token, get_current_user, require_role, verify_password
+from app.security import (
+    HACHAGE_FACTICE, create_token, get_current_user, require_role, verify_password,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger("shecodes.auth")
 
 IS_PROD = os.getenv("APP_ENV", "development") == "production"
 
@@ -38,24 +43,39 @@ class UtilisateurProfil(BaseModel):
 
 @router.post("/login", response_model=Token)
 def login(
+    request: Request,
     response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
     email = form_data.username.strip().lower()
-    user = db.scalar(select(Utilisateur).where(Utilisateur.email == email))
+    ip = request.client.host if request.client else "inconnue"
 
-    if (
-        user is None
-        or not user.actif
-        or not verify_password(form_data.password, user.mot_de_passe_hash)
-    ):
+    attente = secondes_restantes(ip, email)
+    if attente:
+        logger.warning("login_blocked ip=%s", ip)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Trop d'essais. Reessayez dans quelques minutes.",
+            headers={"Retry-After": str(attente)},
+        )
+
+    user = db.scalar(select(Utilisateur).where(Utilisateur.email == email))
+    mot_de_passe_valide = verify_password(
+        form_data.password, user.mot_de_passe_hash if user else HACHAGE_FACTICE
+    )
+
+    if user is None or not user.actif or not mot_de_passe_valide:
+        noter_echec(ip, email)
+        # Ni l'email ni le mot de passe ne sont ecrits dans les logs.
+        logger.warning("login_failed ip=%s", ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email ou mot de passe incorrect",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    effacer_echecs(ip, email)
     role_value = user.role.value if hasattr(user.role, "value") else str(user.role)
     access_token = create_token({"sub": str(user.id), "role": role_value})
     csrf_token = secrets.token_urlsafe(32)

@@ -5,7 +5,7 @@ import os
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -21,24 +21,11 @@ ALLOWED_ROLES: tuple[str, ...] = tuple(role.value for role in RoleUtilisateur)
 
 
 def _get_secret_key() -> str:
-    try:
-        from app.config import settings  # type: ignore
-
-        secret = getattr(settings, "SECRET_KEY", None) or os.getenv("JWT_SECRET", "")
-    except Exception:
-        secret = os.getenv("JWT_SECRET", "") or os.getenv("SECRET_KEY", "")
-    return secret or ""
+    # JWT_SECRET est la variable officielle ; SECRET_KEY reste un repli.
+    return os.getenv("JWT_SECRET") or os.getenv("SECRET_KEY") or ""
 
 
 def _get_expire_minutes() -> int:
-    try:
-        from config import settings  # type: ignore
-
-        val = getattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", None)
-        if val is not None:
-            return int(val)
-    except Exception:
-        pass
     return int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
 
@@ -61,6 +48,10 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str) -> bool:
     return password_context.verify(password, password_hash)
+
+
+# Hachage factice : un compte inconnu prend le meme temps qu'un compte existant.
+HACHAGE_FACTICE = hash_password("compte-inexistant")
 
 
 def create_token(subject_or_user: Utilisateur | dict | str) -> str:
@@ -120,7 +111,7 @@ def get_current_user(
         if sub is None:
             raise error
         user_id = int(sub)
-    except (JWTError, KeyError, TypeError, ValueError):
+    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
         raise error from None
 
     user = db.get(Utilisateur, user_id)

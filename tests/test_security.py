@@ -139,3 +139,32 @@ def test_weak_secret_is_rejected(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "change_me")
     with pytest.raises(RuntimeError):
         jwt_secret()
+
+
+def test_connexion_bloquee_apres_cinq_echecs(client):
+    from app.limite_connexion import reinitialiser
+
+    http, _ = client
+    reinitialiser()
+    try:
+        mauvais = {"username": "admin@univ-bejaia.dz", "password": "incorrect"}
+        bon = {**mauvais, "password": "mot-de-passe-demo"}
+        assert [http.post("/auth/login", data=mauvais).status_code for _ in range(5)] == [401] * 5
+        # Le 6e essai est refuse, meme avec le bon mot de passe.
+        reponse = http.post("/auth/login", data=bon)
+        assert reponse.status_code == 429
+        assert int(reponse.headers["retry-after"]) > 0
+        # Un autre compte n'est pas bloque.
+        autre = {"username": "etudiant@univ-bejaia.dz", "password": "mot-de-passe-demo"}
+        assert http.post("/auth/login", data=autre).status_code == 200
+    finally:
+        reinitialiser()
+
+
+def test_en_tetes_de_securite(client):
+    http, _ = client
+    en_tetes = http.get("/login").headers
+    assert en_tetes["x-frame-options"] == "DENY"
+    assert en_tetes["x-content-type-options"] == "nosniff"
+    assert "frame-ancestors 'none'" in en_tetes["content-security-policy"]
+    assert "content-security-policy" not in http.get("/docs").headers

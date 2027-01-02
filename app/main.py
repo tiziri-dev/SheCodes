@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -26,6 +26,18 @@ configure_logging()
 logger = logging.getLogger("shecodes.http")
 TEMPLATES = Path(__file__).parent / "templates"
 START_TIME = time.monotonic()
+# 'unsafe-inline' reste necessaire : les pages contiennent leur JavaScript.
+CSP = "; ".join((
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+))
 
 
 @asynccontextmanager
@@ -39,6 +51,25 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="SheCodes EDT", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(creer_routeur_metier())
+
+
+# Starlette execute en premier le dernier middleware declare :
+# en-tetes, puis journal, puis CSRF. Un refus CSRF est donc journalise.
+@app.middleware("http")
+async def csrf_protection(request: Request, call_next):
+    if request.url.path.startswith("/auth/"):
+        return await call_next(request)
+
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        if "access_token" in request.cookies and "authorization" not in request.headers:
+            csrf_cookie = request.cookies.get("csrf_token")
+            csrf_header = request.headers.get("X-CSRF-Token")
+            if not csrf_cookie or not csrf_header or csrf_cookie != csrf_header:
+                # Une HTTPException levee dans un middleware devient une erreur 500.
+                return JSONResponse(
+                    status_code=403, content={"detail": "CSRF token invalide"}
+                )
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -63,17 +94,17 @@ async def log_requests(request: Request, call_next):
 
 
 @app.middleware("http")
-async def csrf_protection(request: Request, call_next):
-    if request.url.path.startswith("/auth/"):
-        return await call_next(request)
-
-    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-        if "access_token" in request.cookies and "authorization" not in request.headers:
-            csrf_cookie = request.cookies.get("csrf_token")
-            csrf_header = request.headers.get("X-CSRF-Token")
-            if not csrf_cookie or not csrf_header or csrf_cookie != csrf_header:
-                raise HTTPException(status_code=403, detail="CSRF token invalide")
-    return await call_next(request)
+async def en_tetes_securite(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "same-origin"
+    # Swagger charge ses fichiers depuis un CDN : pas de CSP sur /docs.
+    if not request.url.path.startswith(("/docs", "/redoc")):
+        response.headers["Content-Security-Policy"] = CSP
+    if os.getenv("APP_ENV") == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    return response
 
 
 @app.get("/", include_in_schema=False)

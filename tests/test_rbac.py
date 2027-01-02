@@ -82,41 +82,70 @@ def test_admin_autorise(client):
     assert http.get("/metrics").status_code == 200
 
 
-def test_etudiant_ne_voit_pas_autre_groupe(client):
-    """Un étudiant ne doit pas voir les séances d'un autre groupe."""
+def test_etudiant_ne_voit_que_son_groupe(client):
+    """L'étudiant voit la séance publiée de G1, jamais celle de G2."""
+    from datetime import date, time
+
+    from app.models import (
+        Creneau, Cycle, Groupe, Module, Promotion, Seance, Section,
+        StatutVersion, TypeSalle, TypeSeance, VersionEmploiDuTemps,
+    )
+
     http, sessions = client
-    _login(http, "etudiant@univ-bejaia.dz")
-
     with sessions() as db:
-        from app.models.referentiels import Promotion, Section, Groupe
-        from app.models.enums import Cycle
+        promo = Promotion(
+            code="P1", cycle=Cycle.lmd, filiere="Info",
+            niveau="L3", annee_universitaire="2026-2027",
+        )
+        db.add(promo)
+        db.flush()
+        section = Section(promotion_id=promo.id, code="S1", effectif=30)
+        db.add(section)
+        db.flush()
+        g1 = Groupe(section_id=section.id, code="G1", effectif=15)
+        g2 = Groupe(section_id=section.id, code="G2", effectif=15)
+        module = Module(
+            code="ALGO", intitule="Algo", semestre="S1",
+            volume_horaire_prevu=45, type_salle_requis=TypeSalle.td,
+        )
+        creneau = Creneau(
+            jour_semaine="lundi", heure_debut=time(8), heure_fin=time(10)
+        )
+        version = VersionEmploiDuTemps(
+            promotion_id=promo.id, numero_version=1, statut=StatutVersion.publiee
+        )
+        db.add_all([g1, g2, module, creneau, version])
+        db.flush()
+        for groupe in (g1, g2):
+            db.add(Seance(
+                version_id=version.id, module_id=module.id,
+                creneau_id=creneau.id, groupe_id=groupe.id,
+                date_seance=date(2027, 1, 4), type_seance=TypeSeance.td,
+            ))
+        db.query(Etudiant).filter_by(email="etudiant@univ-bejaia.dz").one().groupe_id = g1.id
+        db.commit()
+        g1_id = g1.id
 
-        promo = db.query(Promotion).filter_by(code="P2").first()
-        if promo is None:
-            promo = Promotion(
-                code="P2", cycle=Cycle.lmd, filiere="Info",
-                niveau="L3", annee_universitaire="2026",
-            )
-            db.add(promo)
-            db.flush()
+    _login(http, "etudiant@univ-bejaia.dz")
+    reponse = http.get("/api/seances")
+    assert reponse.status_code == 200
+    assert [s["groupe_id"] for s in reponse.json()] == [g1_id]
 
-        section = db.query(Section).filter_by(code="S2").first()
-        if section is None:
-            section = Section(promotion_id=promo.id, code="S2", effectif=30)
-            db.add(section)
-            db.flush()
 
-        g2 = db.query(Groupe).filter_by(code="G2").first()
-        if g2 is None:
-            g2 = Groupe(section_id=section.id, code="G2", effectif=15)
-            db.add(g2)
-            db.commit()
-            db.refresh(g2)
+def test_403_sans_jeton_csrf(client):
+    http, _ = client
+    session = _login(http, "admin@univ-bejaia.dz")
+    assert http.post("/api/versions", json={"promotion_id": 1}).status_code == 403
+    reponse = http.post(
+        "/api/versions", json={"promotion_id": 1},
+        headers={"X-CSRF-Token": session["csrf_token"]},
+    )
+    assert reponse.status_code == 404  # CSRF accepte, promotion inexistante
 
-        g2_id = g2.id
 
-    r = http.get("/api/seances")
-    assert r.status_code == 200
-    seances = r.json()
-    seances_g2 = [s for s in seances if s.get("groupe_id") == g2_id]
-    assert seances_g2 == [], f"L'étudiant voit des séances d'un autre groupe : {seances_g2}"
+def test_jwt_secret_prioritaire(monkeypatch):
+    from app.security import jwt_secret
+
+    monkeypatch.setenv("SECRET_KEY", "change-me-in-production")
+    monkeypatch.setenv("JWT_SECRET", "s" * 40)
+    assert jwt_secret() == "s" * 40
