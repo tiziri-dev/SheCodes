@@ -306,23 +306,38 @@ def modifier_seance_partiellement(
     return _modifier_seance(db, identifiant, donnees.model_dump(exclude_unset=True))
 
 
+
 @router.get("/creneaux/disponibles", response_model=list[CreneauDisponibleRead])
 def proposer_creneaux(
-    groupe_id: int = Query(..., gt=0),
     enseignant_id: int = Query(..., gt=0),
-    effectif: int = Query(..., gt=0),
+    effectif: int | None = Query(default=None, gt=0),
+    groupe_id: int | None = Query(default=None, gt=0),
+    section_id: int | None = Query(default=None, gt=0),
     date_seance: date | None = None,
     version_id: int | None = Query(default=None, gt=0),
     type_salle: TypeSalle | None = None,
     db: Session = Depends(get_db),
     _utilisateur: Utilisateur = Depends(autoriser_edition),
 ):
+    if (groupe_id is None) == (section_id is None):
+        raise HTTPException(
+            status_code=422,
+            detail="Sélectionnez un groupe ou une section, mais pas les deux.",
+        )
+
     if version_id is not None:
         _obtenir_version(db, version_id, brouillon=True)
+
     try:
         return suggerer_creneaux_libres(
-            db, groupe_id, enseignant_id, effectif,
-            date_seance=date_seance, version_id=version_id, type_salle=type_salle,
+            db,
+            groupe_id,
+            enseignant_id,
+            effectif,
+            section_id=section_id,
+            date_seance=date_seance,
+            version_id=version_id,
+            type_salle=type_salle,
         )
     except ValueError as erreur:
         raise HTTPException(status_code=422, detail=str(erreur)) from None

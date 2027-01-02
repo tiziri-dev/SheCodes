@@ -316,54 +316,80 @@ def verifier_conflits(db: Session, donnees_seance: Mapping, seance_id=None) -> l
 
 
 def suggerer_creneaux_libres(
-    db: Session, groupe_id, enseignant_id, effectif, *,
-    date_seance=None, version_id=None, type_salle=None,
+    db: Session, groupe_id=None, enseignant_id=None, effectif=None, *,
+    section_id=None, date_seance=None, version_id=None, type_salle=None,
 ) -> list[dict]:
     """Propose des couples date/créneau/salle, sans réserver de ressource.
 
-    Sans date, la recherche couvre aujourd'hui et les six jours suivants.
-    Sans version, seules les versions publiées sont considérées.
-    type_salle peut limiter la recherche à un type de salle requis.
+    La recherche fonctionne pour un groupe ou une section entière.
+    Sans date, elle couvre aujourd'hui et les six jours suivants.
     """
+    if (groupe_id is None) == (section_id is None):
+        raise ValueError("Sélectionnez un groupe ou une section, mais pas les deux.")
+
     referentiels = _charger_referentiels(db)
-    groupe = referentiels["groupes"].get(groupe_id)
-    if groupe is None:
-        raise ValueError("Groupe inexistant.")
+
+    if groupe_id is not None:
+        groupe = referentiels["groupes"].get(groupe_id)
+        if groupe is None:
+            raise ValueError("Groupe inexistant.")
+        section_cible_id = groupe["section_id"]
+        effectif_requis = max(effectif or 0, groupe["effectif"])
+        donnees_cible = {"groupe_id": groupe_id, "section_id": None}
+        message_promotion = "Le groupe n'appartient pas à la promotion de cette version."
+    else:
+        section = referentiels["sections"].get(section_id)
+        if section is None:
+            raise ValueError("Section inexistante.")
+        section_cible_id = section_id
+        effectif_requis = max(effectif or 0, section["effectif"])
+        donnees_cible = {"groupe_id": None, "section_id": section_id}
+        message_promotion = "La section n'appartient pas à la promotion de cette version."
+
     if db.get(Enseignant, enseignant_id) is None:
         raise ValueError("Enseignant inexistant.")
-    if not isinstance(effectif, int) or effectif <= 0:
+
+    if not isinstance(effectif_requis, int) or effectif_requis <= 0:
         raise ValueError("L'effectif doit être un entier positif.")
-    # Ne pas proposer une salle trop petite en cas d'effectif sous-estimé.
-    effectif = max(effectif, groupe["effectif"])
+
     version = _obtenir_version(db, version_id)
     if version is not None:
-        promotion_id = referentiels["sections"][groupe["section_id"]]["promotion_id"]
+        promotion_id = referentiels["sections"][section_cible_id]["promotion_id"]
         if promotion_id != version.promotion_id:
-            raise ValueError("Le groupe n'appartient pas à la promotion de cette version.")
+            raise ValueError(message_promotion)
 
     dates = (
         [_convertir_date(date_seance)] if date_seance is not None
         else [date.today() + timedelta(days=indice) for indice in range(7)]
     )
+
     propositions = []
     for jour in dates:
         seances = _charger_seances(db, jour, version)
         indisponibilites = _charger_indisponibilites(db, enseignant_id, jour)
+
         for creneau_id, creneau in referentiels["creneaux"].items():
             if creneau["jour_semaine"].strip().lower() != JOURS[jour.weekday()]:
                 continue
+
             for salle_id, salle in referentiels["salles"].items():
-                if salle["capacite"] < effectif:
+                if salle["capacite"] < effectif_requis:
                     continue
                 if type_salle is not None and salle["type_salle"] != type_salle:
                     continue
+
                 donnees = dict(
-                    date_seance=jour, groupe_id=groupe_id,
-                    enseignant_id=enseignant_id, salle_id=salle_id,
+                    date_seance=jour,
+                    enseignant_id=enseignant_id,
+                    salle_id=salle_id,
                     creneau_id=creneau_id,
+                    **donnees_cible,
                 )
+
                 if not detecter_conflits(
-                    seances, donnees, indisponibilites=indisponibilites,
+                    seances,
+                    donnees,
+                    indisponibilites=indisponibilites,
                     **referentiels,
                 ):
                     propositions.append({
@@ -380,7 +406,9 @@ def suggerer_creneaux_libres(
     return sorted(
         propositions,
         key=lambda proposition: (
-            proposition["date_seance"], proposition["heure_debut"],
-            proposition["capacite"], proposition["salle_id"],
+            proposition["date_seance"],
+            proposition["heure_debut"],
+            proposition["capacite"],
+            proposition["salle_id"],
         ),
     )

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -5,39 +6,237 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion d'emploi du temps - Paramètres</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
-        :root { --bg:#f8fafc; --sidebar:#0f172a; --card:#fff; --primary:#3b82f6; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --success:#10b981; --danger:#ef4444; }
+        :root {
+            --bg:#f8fafc;
+            --sidebar:#0f172a;
+            --card:#fff;
+            --primary:#3b82f6;
+            --text:#1e293b;
+            --muted:#64748b;
+            --border:#e2e8f0;
+            --success:#10b981;
+            --danger:#ef4444;
+        }
+
         * { box-sizing:border-box; margin:0; padding:0; }
-        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
-        .sidebar { width:250px; background:#0f172a; color:#fff; padding:25px 15px; display:flex; flex-direction:column; justify-content:space-between; flex-shrink:0; }
-        .sidebar .brand { font-size:20px; font-weight:700; margin-bottom:35px; padding-left:10px; line-height:1.3; }
-        .sidebar nav { display:flex; flex-direction:column; gap:5px; }
-        .sidebar nav a { color:#94a3b8; text-decoration:none; padding:12px 15px; border-radius:8px; font-size:14px; font-weight:500; transition:all .2s; display:flex; align-items:center; gap:12px; }
-        .sidebar nav a:hover { color:#fff; background:rgba(255,255,255,.05); }
-        .sidebar nav a.active { background:#3b82f6; color:#fff; }
-        .health-badge { display:flex; align-items:center; gap:8px; padding:10px 15px; margin:15px 0 5px 0; font-size:11px; color:#94a3b8; background:rgba(255,255,255,.03); border-radius:8px; }
-        .health-dot { width:8px; height:8px; background:#22c55e; border-radius:50%; display:inline-block; }
+
+        body {
+            font-family:'Inter',sans-serif;
+            background:var(--bg);
+            color:var(--text);
+            display:flex;
+            min-height:100vh;
+        }
+
+        .sidebar {
+            width:250px;
+            background:#0f172a;
+            color:#fff;
+            padding:25px 15px;
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            flex-shrink:0;
+        }
+
+        .sidebar .brand {
+            font-size:20px;
+            font-weight:700;
+            margin-bottom:35px;
+            padding-left:10px;
+            line-height:1.3;
+        }
+
+        .sidebar nav {
+            display:flex;
+            flex-direction:column;
+            gap:5px;
+        }
+
+        .sidebar nav a {
+            color:#94a3b8;
+            text-decoration:none;
+            padding:12px 15px;
+            border-radius:8px;
+            font-size:14px;
+            font-weight:500;
+            transition:all .2s;
+            display:flex;
+            align-items:center;
+            gap:12px;
+        }
+
+        .sidebar nav a:hover {
+            color:#fff;
+            background:rgba(255,255,255,.05);
+        }
+
+        .sidebar nav a.active {
+            background:#3b82f6;
+            color:#fff;
+        }
+
+        .health-badge {
+            display:flex;
+            align-items:center;
+            gap:8px;
+            padding:10px 15px;
+            margin:15px 0 5px;
+            font-size:11px;
+            color:#94a3b8;
+            background:rgba(255,255,255,.03);
+            border-radius:8px;
+        }
+
+        .health-dot {
+            width:8px;
+            height:8px;
+            background:#22c55e;
+            border-radius:50%;
+            display:inline-block;
+        }
+
         .health-dot.offline { background:#ef4444; }
-        .user-profile { display:flex; align-items:center; gap:12px; padding:15px; border-top:1px solid rgba(255,255,255,.1); margin-top:10px; }
-        .user-avatar { width:35px; height:35px; background:#475569; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; }
-        .user-info-text p { font-size:13px; font-weight:600; margin:0; }
-        .user-info-text span { font-size:11px; color:#94a3b8; }
-        .main { flex:1; padding:30px 40px; }
+
+        .user-profile {
+            display:flex;
+            align-items:center;
+            gap:12px;
+            padding:15px;
+            border-top:1px solid rgba(255,255,255,.1);
+            margin-top:10px;
+        }
+
+        .user-avatar {
+            width:35px;
+            height:35px;
+            background:#475569;
+            border-radius:50%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:bold;
+        }
+
+        .user-info-text p {
+            font-size:13px;
+            font-weight:600;
+            margin:0;
+        }
+
+        .user-info-text span {
+            font-size:11px;
+            color:#94a3b8;
+        }
+
+        .main {
+            flex:1;
+            padding:30px 40px;
+        }
+
         .header { margin-bottom:25px; }
-        .header h1 { font-size:22px; font-weight:600; }
-        .header p { font-size:13px; color:var(--muted); margin-top:5px; }
-        .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:22px; margin-bottom:20px; }
-        .card h3 { font-size:15px; font-weight:600; margin-bottom:15px; border-bottom:1px solid var(--border); padding-bottom:10px; }
-        .btn { padding:8px 14px; border-radius:6px; border:1px solid var(--border); background:#fff; font-size:12px; font-weight:500; cursor:pointer; font-family:'Inter',sans-serif; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
-        .btn:hover { border-color:var(--primary); color:var(--primary); }
-        .btn.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
-        .btn.danger { color:var(--danger); border-color:#fecaca; }
-        .btn.small { padding:4px 10px; font-size:11px; }
-        table { width:100%; border-collapse:collapse; font-size:13px; }
-        th { text-align:left; padding:10px 12px; background:#f8fafc; font-size:11px; color:var(--muted); text-transform:uppercase; border-bottom:1px solid var(--border); }
-        td { padding:10px 12px; border-bottom:1px solid #f1f5f9; }
+
+        .header h1 {
+            font-size:22px;
+            font-weight:600;
+        }
+
+        .header p {
+            font-size:13px;
+            color:var(--muted);
+            margin-top:5px;
+        }
+
+        .card {
+            background:var(--card);
+            border:1px solid var(--border);
+            border-radius:12px;
+            padding:22px;
+            margin-bottom:20px;
+        }
+
+        .card h3 {
+            font-size:15px;
+            font-weight:600;
+            margin-bottom:15px;
+            border-bottom:1px solid var(--border);
+            padding-bottom:10px;
+        }
+
+        .btn {
+            padding:8px 14px;
+            border-radius:6px;
+            border:1px solid var(--border);
+            background:#fff;
+            font-size:12px;
+            font-weight:500;
+            cursor:pointer;
+            font-family:'Inter',sans-serif;
+            text-decoration:none;
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+        }
+
+        .btn:hover {
+            border-color:var(--primary);
+            color:var(--primary);
+        }
+
+        .btn.primary {
+            background:var(--primary);
+            color:#fff;
+            border-color:var(--primary);
+        }
+
+        .btn.primary:disabled {
+            opacity:.6;
+            cursor:not-allowed;
+        }
+
+        .btn.danger {
+            color:var(--danger);
+            border-color:#fecaca;
+        }
+
+        .btn.small {
+            padding:4px 10px;
+            font-size:11px;
+        }
+
+        table {
+            width:100%;
+            border-collapse:collapse;
+            font-size:13px;
+        }
+
+        th {
+            text-align:left;
+            padding:10px 12px;
+            background:#f8fafc;
+            font-size:11px;
+            color:var(--muted);
+            text-transform:uppercase;
+            border-bottom:1px solid var(--border);
+        }
+
+        td {
+            padding:10px 12px;
+            border-bottom:1px solid #f1f5f9;
+        }
+
         tr:last-child td { border-bottom:none; }
-        .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+
+        .badge {
+            display:inline-block;
+            padding:2px 8px;
+            border-radius:10px;
+            font-size:11px;
+            font-weight:600;
+        }
+
         .badge.admin { background:#fef3c7; color:#92400e; }
         .badge.scolarite { background:#dbeafe; color:#1e40af; }
         .badge.responsable_departement { background:#ede9fe; color:#6d28d9; }
@@ -45,24 +244,112 @@
         .badge.etudiant { background:#f1f5f9; color:#475569; }
         .badge.actif { background:#f0fdf4; color:#166534; }
         .badge.inactif { background:#fef2f2; color:#b91c1c; }
-        .form-row { display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
-        .form-group { flex:1; min-width:150px; }
-        .form-group label { display:block; font-size:11px; font-weight:600; margin-bottom:4px; }
-        .form-group input, .form-group select { width:100%; padding:8px; border-radius:6px; border:1px solid var(--border); font-size:12px; font-family:'Inter',sans-serif; outline:none; }
-        .empty { color:var(--muted); font-size:13px; font-style:italic; padding:8px 0; }
-        .tabs { display:flex; gap:8px; margin-bottom:20px; }
-        .tab { padding:8px 16px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:13px; font-weight:500; cursor:pointer; font-family:'Inter',sans-serif; }
-        .tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
-        .toast { position:fixed; bottom:20px; right:20px; background:#1e293b; color:#fff; padding:12px 20px; border-radius:8px; font-size:13px; z-index:1000; opacity:0; transform:translateY(20px); transition:all .3s; }
-        .toast.show { opacity:1; transform:translateY(0); }
-        .toast.success { background:#16a34a; } .toast.error { background:#dc2626; } .toast.warning { background:#f59e0b; }
-        @media (max-width:700px) { body { flex-direction:column; } .sidebar { width:100%; } .main { padding:20px; } }
+
+        .form-row {
+            display:flex;
+            gap:10px;
+            margin-bottom:12px;
+            flex-wrap:wrap;
+        }
+
+        .form-group {
+            flex:1;
+            min-width:150px;
+        }
+
+        .form-group label {
+            display:block;
+            font-size:11px;
+            font-weight:600;
+            margin-bottom:4px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width:100%;
+            padding:8px;
+            border-radius:6px;
+            border:1px solid var(--border);
+            font-size:12px;
+            font-family:'Inter',sans-serif;
+            outline:none;
+        }
+
+        .form-group select:disabled {
+            background:#f1f5f9;
+            color:var(--muted);
+            cursor:not-allowed;
+        }
+
+        .empty {
+            color:var(--muted);
+            font-size:13px;
+            font-style:italic;
+            padding:8px 0;
+        }
+
+        .tabs {
+            display:flex;
+            gap:8px;
+            margin-bottom:20px;
+            flex-wrap:wrap;
+        }
+
+        .tab {
+            padding:8px 16px;
+            border-radius:8px;
+            border:1px solid var(--border);
+            background:#fff;
+            font-size:13px;
+            font-weight:500;
+            cursor:pointer;
+            font-family:'Inter',sans-serif;
+        }
+
+        .tab.active {
+            background:var(--primary);
+            color:#fff;
+            border-color:var(--primary);
+        }
+
+        .toast {
+            position:fixed;
+            bottom:20px;
+            right:20px;
+            background:#1e293b;
+            color:#fff;
+            padding:12px 20px;
+            border-radius:8px;
+            font-size:13px;
+            z-index:1000;
+            opacity:0;
+            transform:translateY(20px);
+            transition:all .3s;
+        }
+
+        .toast.show {
+            opacity:1;
+            transform:translateY(0);
+        }
+
+        .toast.success { background:#16a34a; }
+        .toast.error { background:#dc2626; }
+        .toast.warning { background:#f59e0b; }
+
+        @media (max-width:700px) {
+            body { flex-direction:column; }
+            .sidebar { width:100%; }
+            .main { padding:20px; }
+        }
     </style>
 </head>
+
 <body>
+
     <div class="sidebar">
         <div>
             <div class="brand">Gestion d'emploi du temps</div>
+
             <nav id="sidebar-nav">
                 <a href="/dashboard" id="nav-dashboard">🏠 Tableau de bord</a>
                 <a href="/edt" id="nav-edt">📅 Emplois du temps</a>
@@ -71,174 +358,641 @@
                 <a href="/profil" id="nav-profil">👨‍🏫 Mon Profil</a>
             </nav>
         </div>
+
         <div>
-            <div class="health-badge"><span class="health-dot" id="health-dot"></span><span id="health-text">Vérification API...</span></div>
+            <div class="health-badge">
+                <span class="health-dot" id="health-dot"></span>
+                <span id="health-text">Vérification API...</span>
+            </div>
+
             <div class="user-profile">
                 <div class="user-avatar" id="user-avatar">—</div>
-                <div class="user-info-text"><p id="user-name">—</p><span id="user-role">—</span></div>
+                <div class="user-info-text">
+                    <p id="user-name">—</p>
+                    <span id="user-role">—</span>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="main">
+
         <div class="header">
             <h1>⚙️ Paramètres</h1>
             <p>Gestion des utilisateurs par catégorie.</p>
         </div>
 
         <div class="tabs">
-            <button class="tab active" onclick="afficherCategorie('etudiants', this)">🎓 Étudiants</button>
-            <button class="tab" onclick="afficherCategorie('enseignants', this)">👨‍🏫 Enseignants</button>
-            <button class="tab" onclick="afficherCategorie('administration', this)">🏛️ Administration</button>
+            <button type="button" class="tab active"
+                onclick="afficherCategorie('etudiants', this)">
+                🎓 Étudiants
+            </button>
+
+            <button type="button" class="tab"
+                onclick="afficherCategorie('enseignants', this)">
+                👨‍🏫 Enseignants
+            </button>
+
+            <button type="button" class="tab"
+                onclick="afficherCategorie('administration', this)">
+                🏛️ Administration
+            </button>
         </div>
 
         <div class="card">
             <h3 id="titreCategorie">🎓 Étudiants</h3>
-            <div id="usersList"><div class="empty">Chargement...</div></div>
+            <div id="usersList">
+                <div class="empty">Chargement...</div>
+            </div>
         </div>
 
         <div class="card">
             <h3>➕ Créer un utilisateur</h3>
-            <form id="createForm" onsubmit="event.preventDefault(); createUser();">
+
+            <form id="createForm">
+
                 <div class="form-row">
-                    <div class="form-group"><label>Nom *</label><input id="newNom" required></div>
-                    <div class="form-group"><label>Prénom *</label><input id="newPrenom" required></div>
-                    <div class="form-group"><label>Email *</label><input id="newEmail" type="email" required></div>
+
+                    <div class="form-group">
+                        <label for="newMatricule">Matricule *</label>
+                        <input
+                            id="newMatricule"
+                            name="matricule"
+                            required
+                            placeholder="Ex : ETD001"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newNom">Nom *</label>
+                        <input id="newNom" name="nom" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newPrenom">Prénom *</label>
+                        <input id="newPrenom" name="prenom" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newEmail">Email *</label>
+                        <input
+                            id="newEmail"
+                            name="email"
+                            type="email"
+                            required
+                        >
+                    </div>
+
                 </div>
+
                 <div class="form-row">
-                    <div class="form-group"><label>Rôle *</label>
-                        <select id="newRole">
+
+                    <div class="form-group">
+                        <label for="newRole">Rôle *</label>
+                        <select id="newRole" name="role" required>
                             <option value="etudiant">Étudiant</option>
                             <option value="enseignant">Enseignant</option>
                             <option value="scolarite">Scolarité</option>
-                            <option value="responsable_departement">Responsable département</option>
+                            <option value="responsable_departement">
+                                Responsable département
+                            </option>
                             <option value="admin">Admin</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Mot de passe *</label><input id="newPassword" type="password" required></div>
+
+                    <div class="form-group">
+                        <label for="newPassword">Mot de passe *</label>
+                        <input
+                            id="newPassword"
+                            name="mot_de_passe"
+                            type="password"
+                            required
+                        >
+                    </div>
+
                 </div>
-                <button type="submit" class="btn primary">➕ Créer l'utilisateur</button>
+
+                <div class="form-row" id="studentFields">
+                    <div class="form-group">
+                        <label for="newSection">Section *</label>
+                        <select id="newSection" name="section_id" required disabled>
+                            <option value="">Chargement des sections...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newGroupe">Groupe *</label>
+                        <select id="newGroupe" name="groupe_id" required disabled>
+                            <option value="">Choisir d'abord une section</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn primary" id="createButton">
+                    ➕ Créer l'utilisateur
+                </button>
+
             </form>
         </div>
+
     </div>
 
     <div id="toast" class="toast"></div>
 
     <script>
         const $ = id => document.getElementById(id);
+
         const CATEGORIES = {
-            etudiants: { roles:['etudiant'], titre:'🎓 Étudiants' },
-            enseignants: { roles:['enseignant'], titre:'👨‍🏫 Enseignants' },
-            administration: { roles:['admin','scolarite','responsable_departement'], titre:'🏛️ Administration' },
+            etudiants: {
+                roles: ['etudiant'],
+                titre: '🎓 Étudiants'
+            },
+            enseignants: {
+                roles: ['enseignant'],
+                titre: '👨‍🏫 Enseignants'
+            },
+            administration: {
+                roles: ['admin', 'scolarite', 'responsable_departement'],
+                titre: '🏛️ Administration'
+            }
         };
+
         let currentCat = 'etudiants';
         let allUsers = [];
+        let allSections = [];
+        let allGroupes = [];
 
         function appliquerNav(role) {
-            const show=(id,ok)=>{const e=document.getElementById(id);if(e)e.style.display=ok?'':'none';};
-            show('nav-dashboard',['admin','scolarite','responsable_departement'].includes(role));
-            show('nav-edt',true);
-            show('nav-import',['admin','scolarite'].includes(role));
-            show('nav-parametres',role==='admin');
-            show('nav-profil',role==='enseignant');
+            const show = (id, ok) => {
+                const element = $(id);
+                if (element) {
+                    element.style.display = ok ? '' : 'none';
+                }
+            };
+
+            show(
+                'nav-dashboard',
+                ['admin', 'scolarite', 'responsable_departement'].includes(role)
+            );
+
+            show('nav-edt', true);
+            show('nav-import', ['admin', 'scolarite'].includes(role));
+            show('nav-parametres', role === 'admin');
+            show('nav-profil', role === 'enseignant');
         }
 
         function getCookie(name) {
-            const v = `; ${document.cookie}`;
-            const p = v.split(`; ${name}=`);
-            return p.length === 2 ? decodeURIComponent(p.pop().split(';').shift()) : null;
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+
+            return parts.length === 2
+                ? decodeURIComponent(parts.pop().split(';').shift())
+                : null;
         }
+
         async function apiFetch(url, options = {}) {
             const method = (options.method || 'GET').toUpperCase();
-            const headers = { Accept:'application/json', ...(options.headers || {}) };
-            if (['POST','PUT','PATCH','DELETE'].includes(method)) {
+
+            const headers = {
+                Accept: 'application/json',
+                ...(options.headers || {})
+            };
+
+            if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
                 const csrf = getCookie('csrf_token');
-                if (csrf) headers['X-CSRF-Token'] = csrf;
+
+                if (csrf) {
+                    headers['X-CSRF-Token'] = csrf;
+                }
             }
+
             let body = options.body;
-            if (body && typeof body === 'object' && !(body instanceof FormData)) {
+
+            if (
+                body &&
+                typeof body === 'object' &&
+                !(body instanceof FormData)
+            ) {
                 headers['Content-Type'] = 'application/json';
                 body = JSON.stringify(body);
             }
-            const res = await fetch(url, { credentials:'same-origin', ...options, method, headers, body });
-            if (res.status === 401) { location.href = '/login'; throw new Error('Session expirée'); }
-            if (!res.ok) {
-                const err = await res.json().catch(() => ({}));
-                throw new Error(typeof err.detail === 'string' ? err.detail : 'Erreur ' + res.status);
+
+            const response = await fetch(url, {
+                ...options,
+                credentials: 'same-origin',
+                method,
+                headers,
+                body
+            });
+
+            if (response.status === 401) {
+                location.href = '/login';
+                throw new Error('Session expirée');
             }
-            return res.status === 204 ? null : res.json();
+
+            if (!response.ok) {
+                const error = await response.json().catch(() => ({}));
+
+                let message = error.detail ?? error.message;
+
+                if (Array.isArray(message)) {
+                    message = message
+                        .map(item => item.msg || JSON.stringify(item))
+                        .join(', ');
+                }
+
+                throw new Error(
+                    typeof message === 'string'
+                        ? message
+                        : `Erreur HTTP ${response.status}`
+                );
+            }
+
+            return response.status === 204
+                ? null
+                : response.json();
         }
-        function showToast(msg, type='success') {
-            const t = $('toast'); t.textContent = msg; t.className = `toast ${type} show`;
-            setTimeout(() => t.classList.remove('show'), 3500);
+
+        function showToast(message, type = 'success') {
+            const toast = $('toast');
+
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
         }
-        function badgeRole(role) { return `<span class="badge ${role}">${role}</span>`; }
+
+        function badgeRole(role) {
+            return `<span class="badge ${role}">${role}</span>`;
+        }
 
         function afficherCategorie(cat, btn) {
+            if (!CATEGORIES[cat]) return;
+
             currentCat = cat;
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            if (btn) btn.classList.add('active');
+
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            if (btn) {
+                btn.classList.add('active');
+            }
+
             $('titreCategorie').textContent = CATEGORIES[cat].titre;
+
             renderUsers();
         }
 
         function renderUsers() {
             const list = $('usersList');
             const roles = CATEGORIES[currentCat].roles;
-            const filtered = allUsers.filter(u => roles.includes(u.role));
-            if (filtered.length === 0) { list.innerHTML = '<div class="empty">Aucun utilisateur dans cette catégorie</div>'; return; }
-            list.innerHTML = `<table>
-                <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th></th></tr></thead>
-                <tbody>${filtered.map(u => `
-                    <tr>
-                        <td>${[u.nom, u.prenom].filter(Boolean).join(' ')}</td>
-                        <td>${u.email}</td>
-                        <td>${badgeRole(u.role)}</td>
-                        <td><span class="badge ${u.actif ? 'actif' : 'inactif'}">${u.actif ? 'Actif' : 'Inactif'}</span></td>
-                        <td><button class="btn small ${u.actif ? 'danger' : ''}" onclick="toggleUser(${u.id}, ${u.actif})">${u.actif ? 'Désactiver' : 'Activer'}</button></td>
-                    </tr>`).join('')}</tbody></table>`;
+
+            const filtered = allUsers.filter(user =>
+                roles.includes(user.role)
+            );
+
+            if (filtered.length === 0) {
+                list.innerHTML =
+                    '<div class="empty">Aucun utilisateur dans cette catégorie</div>';
+                return;
+            }
+
+            list.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Matricule</th>
+                            <th>Nom</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th>Statut</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${filtered.map(user => `
+                            <tr>
+                                <td>${user.matricule || '—'}</td>
+                                <td>${[user.nom, user.prenom].filter(Boolean).join(' ')}</td>
+                                <td>${user.email}</td>
+                                <td>${badgeRole(user.role)}</td>
+                                <td>
+                                    <span class="badge ${user.actif ? 'actif' : 'inactif'}">
+                                        ${user.actif ? 'Actif' : 'Inactif'}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button
+                                        type="button"
+                                        class="btn small ${user.actif ? 'danger' : ''}"
+                                        onclick="toggleUser(${user.id}, ${user.actif})"
+                                    >
+                                        ${user.actif ? 'Désactiver' : 'Activer'}
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
         }
 
         async function loadUsers() {
             try {
                 allUsers = await apiFetch('/api/admin/utilisateurs');
                 renderUsers();
-            } catch (e) {
-                $('usersList').innerHTML = `<div class="empty">Utilisateurs indisponibles : ${e.message}</div>`;
+            } catch (error) {
+                console.error('Erreur chargement utilisateurs :', error);
+
+                $('usersList').textContent =
+                    'Utilisateurs indisponibles : ' + error.message;
             }
         }
+
         async function toggleUser(id, actif) {
             try {
-                await apiFetch(`/api/admin/utilisateurs/${id}`, { method:'PATCH', body:{ actif: !actif } });
-                showToast(`Utilisateur ${actif ? 'désactivé' : 'activé'}`, 'success');
-                loadUsers();
-            } catch (e) { showToast('❌ ' + e.message, 'error'); }
+                await apiFetch(`/api/admin/utilisateurs/${id}`, {
+                    method: 'PUT',
+                    body: {
+                        actif: !actif
+                    }
+                });
+
+                showToast(
+                    `Utilisateur ${actif ? 'désactivé' : 'activé'}`,
+                    'success'
+                );
+
+                await loadUsers();
+
+            } catch (error) {
+                console.error('Erreur modification utilisateur :', error);
+                showToast('❌ ' + error.message, 'error');
+            }
         }
-        async function createUser() {
-            const body = { nom: $('newNom').value, prenom: $('newPrenom').value, email: $('newEmail').value, role: $('newRole').value, mot_de_passe: $('newPassword').value };
+
+        async function loadStudentReferences() {
+            const sectionSelect = $('newSection');
+            const groupeSelect = $('newGroupe');
+
             try {
-                await apiFetch('/api/admin/utilisateurs', { method:'POST', body });
-                showToast('✅ Utilisateur créé', 'success');
+                const [sections, groupes] = await Promise.all([
+                    apiFetch('/api/referentiels/sections'),
+                    apiFetch('/api/referentiels/groupes')
+                ]);
+
+                allSections = sections;
+                allGroupes = groupes;
+
+                sectionSelect.replaceChildren(
+                    new Option('Choisir une section', '')
+                );
+
+                allSections.forEach(section => {
+                    sectionSelect.add(
+                        new Option(section.code, String(section.id))
+                    );
+                });
+
+                sectionSelect.disabled = allSections.length === 0;
+
+                if (!allSections.length) {
+                    sectionSelect.add(
+                        new Option('Aucune section disponible', '')
+                    );
+                }
+
+                remplirGroupes();
+
+            } catch (error) {
+                console.error('Erreur chargement référentiels :', error);
+
+                sectionSelect.replaceChildren(
+                    new Option('Erreur de chargement', '')
+                );
+
+                sectionSelect.disabled = true;
+                groupeSelect.replaceChildren(
+                    new Option('Groupes indisponibles', '')
+                );
+                groupeSelect.disabled = true;
+
+                showToast(
+                    'Impossible de charger les sections et groupes : ' + error.message,
+                    'error'
+                );
+            }
+        }
+
+        function remplirGroupes() {
+            const sectionId = Number($('newSection').value);
+            const groupeSelect = $('newGroupe');
+
+            groupeSelect.replaceChildren(
+                new Option('Choisir un groupe', '')
+            );
+
+            const groupes = allGroupes.filter(groupe =>
+                Number(groupe.section_id) === sectionId
+            );
+
+            groupes.forEach(groupe => {
+                groupeSelect.add(
+                    new Option(
+                        `${groupe.code} (${groupe.effectif} étudiants)`,
+                        String(groupe.id)
+                    )
+                );
+            });
+
+            groupeSelect.disabled = !sectionId || groupes.length === 0;
+
+            if (sectionId && groupes.length === 0) {
+                groupeSelect.add(
+                    new Option('Aucun groupe dans cette section', '')
+                );
+            }
+        }
+
+        function synchroniserChampsEtudiant() {
+            const estEtudiant = $('newRole').value === 'etudiant';
+
+            $('studentFields').style.display =
+                estEtudiant ? '' : 'none';
+
+            $('newSection').required = estEtudiant;
+            $('newGroupe').required = estEtudiant;
+
+            if (!estEtudiant) {
+                $('newSection').value = '';
+                $('newGroupe').value = '';
+                $('newGroupe').disabled = true;
+            } else {
+                remplirGroupes();
+            }
+        }
+
+        async function createUser() {
+            const role = $('newRole').value;
+
+            const body = {
+                matricule: $('newMatricule').value.trim(),
+                nom: $('newNom').value.trim(),
+                prenom: $('newPrenom').value.trim(),
+                email: $('newEmail').value.trim(),
+                role: role,
+                mot_de_passe: $('newPassword').value
+            };
+
+            if (
+                !body.matricule ||
+                !body.nom ||
+                !body.prenom ||
+                !body.email ||
+                !body.mot_de_passe
+            ) {
+                showToast(
+                    'Veuillez remplir tous les champs obligatoires.',
+                    'warning'
+                );
+                return;
+            }
+
+            if (role === 'etudiant') {
+                const sectionId = Number($('newSection').value);
+                const groupeId = Number($('newGroupe').value);
+
+                if (!sectionId || !groupeId) {
+                    showToast(
+                        'Veuillez sélectionner une section et un groupe.',
+                        'warning'
+                    );
+                    return;
+                }
+
+                const groupeValide = allGroupes.some(groupe =>
+                    Number(groupe.id) === groupeId &&
+                    Number(groupe.section_id) === sectionId
+                );
+
+                if (!groupeValide) {
+                    showToast(
+                        'Le groupe sélectionné ne correspond pas à la section.',
+                        'warning'
+                    );
+                    return;
+                }
+
+                body.groupe_id = groupeId;
+            }
+
+            const button = $('createButton');
+
+            button.disabled = true;
+            button.textContent = 'Création en cours...';
+
+            try {
+                await apiFetch('/api/admin/utilisateurs', {
+                    method: 'POST',
+                    body: body
+                });
+
+                showToast(
+                    'Utilisateur créé avec succès !',
+                    'success'
+                );
+
                 $('createForm').reset();
-                loadUsers();
-            } catch (e) { showToast('❌ ' + e.message, 'error'); }
+
+                synchroniserChampsEtudiant();
+
+                await loadUsers();
+
+            } catch (error) {
+                console.error('Erreur création utilisateur :', error);
+
+                showToast('❌ ' + error.message, 'error');
+
+            } finally {
+                button.disabled = false;
+                button.textContent = "➕ Créer l'utilisateur";
+            }
         }
+
         async function checkHealth() {
-            try { const r = await fetch('/health'); if (r.ok) { $('health-dot').classList.remove('offline'); $('health-text').textContent='API connectée · /health OK'; } else throw 0; }
-            catch { $('health-dot').classList.add('offline'); $('health-text').textContent='API injoignable'; }
+            try {
+                const response = await fetch('/health');
+
+                if (response.ok) {
+                    $('health-dot').classList.remove('offline');
+                    $('health-text').textContent =
+                        'API connectée · /health OK';
+                } else {
+                    throw new Error('API indisponible');
+                }
+
+            } catch {
+                $('health-dot').classList.add('offline');
+                $('health-text').textContent = 'API injoignable';
+            }
         }
+
         async function init() {
             try {
                 const me = await apiFetch('/auth/me');
-                if (me.role !== 'admin') { location.href = '/dashboard'; return; }
+
+                if (me.role !== 'admin') {
+                    location.href = '/dashboard';
+                    return;
+                }
+
                 appliquerNav(me.role);
-                $('user-name').textContent = [me.nom, me.prenom].filter(Boolean).join(' ') || '—';
+
+                $('user-name').textContent =
+                    [me.nom, me.prenom].filter(Boolean).join(' ') || '—';
+
                 $('user-role').textContent = me.role;
-                $('user-avatar').textContent = (me.nom || '?')[0].toUpperCase();
-            } catch { location.href = '/login'; return; }
-            checkHealth(); loadUsers();
+
+                $('user-avatar').textContent =
+                    (me.nom || '?')[0].toUpperCase();
+
+            } catch (error) {
+                console.error('Erreur initialisation :', error);
+                location.href = '/login';
+                return;
+            }
+
+            checkHealth();
+
+            await Promise.all([
+                loadUsers(),
+                loadStudentReferences()
+            ]);
+
+            synchroniserChampsEtudiant();
         }
+
+        $('newRole').addEventListener(
+            'change',
+            synchroniserChampsEtudiant
+        );
+
+        $('newSection').addEventListener(
+            'change',
+            remplirGroupes
+        );
+
+        $('createForm').addEventListener('submit', event => {
+            event.preventDefault();
+            createUser();
+        });
+
         document.addEventListener('DOMContentLoaded', init);
     </script>
+
 </body>
 </html>

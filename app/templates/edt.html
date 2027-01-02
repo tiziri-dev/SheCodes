@@ -519,29 +519,86 @@
                 if(!liste.length)afficherErreur('indispoList','Aucune indisponibilité déclarée');
             }catch{if(jeton===chargement)afficherErreur('indispoList','Indisponibilités non chargées');}
         }
-        async function actualiserSuggestions(){
-            const jeton=++requeteSuggestions;
-            if(!edition())return;
-            const groupe=parId(groupes,$('formGroupe').value), ens=$('formEnseignant').value, date=$('formJour').value;
-            if($('formCible').value==='section'||!groupe||!ens||!date){
-                afficherErreur('suggestionsList','Sélectionnez un groupe, un enseignant et un jour.');return;
-            }
-            const params=new URLSearchParams({groupe_id:groupe.id,enseignant_id:ens,effectif:groupe.effectif,date_seance:date,version_id:version.id});
-            const m=parId(modules,$('formModule').value);if(m?.type_salle_requis)params.set('type_salle',m.type_salle_requis);
-            try{
-                const propositions=await apiFetch('/api/creneaux/disponibles?'+params);
-                if(jeton!==requeteSuggestions)return;
-                $('suggestionsList').replaceChildren();
-                for(const s of propositions.slice(0,5)){
-                    const bouton=texte('button','','suggestion-item');bouton.type='button';
-                    bouton.style.width='100%';bouton.style.textAlign='left';bouton.style.border='0';
-                    bouton.append(texte('strong',nomSalle(parId(salles,s.salle_id))),texte('small',afficherDate(s.date_seance)+' · '+heure(s.heure_debut)+' – '+heure(s.heure_fin)));
-                    bouton.addEventListener('click',()=>{$('formJour').value=s.date_seance;remplirCreneaux();$('formCreneau').value=s.creneau_id;$('formSalle').value=s.salle_id;showToast('Créneau sélectionné. Validez la séance.');});
-                    $('suggestionsList').append(bouton);
-                }
-                if(!propositions.length)afficherErreur('suggestionsList','Aucun créneau libre');
-            }catch{if(jeton===requeteSuggestions)afficherErreur('suggestionsList','Suggestions indisponibles');}
+
+async function actualiserSuggestions(){
+    const jeton=++requeteSuggestions;
+    if(!edition())return;
+
+    const cible=$('formCible').value;
+    const groupe=parId(groupes,$('formGroupe').value);
+    const sectionId=$('formSection').value;
+    const ens=$('formEnseignant').value;
+    const date=$('formJour').value;
+
+    if(!ens||!date){
+        afficherErreur('suggestionsList','Sélectionnez un enseignant et un jour.');
+        return;
+    }
+
+    if(cible==='groupe'&&!groupe){
+        afficherErreur('suggestionsList','Sélectionnez un groupe.');
+        return;
+    }
+
+    if(cible==='section'&&!sectionId){
+        afficherErreur('suggestionsList','Sélectionnez une section.');
+        return;
+    }
+
+    const params=new URLSearchParams({
+        enseignant_id:ens,
+        date_seance:date,
+        version_id:version.id
+    });
+
+    if(cible==='groupe'){
+        params.set('groupe_id',groupe.id);
+        params.set('effectif',groupe.effectif);
+    }else{
+        params.set('section_id',sectionId);
+    }
+
+    const m=parId(modules,$('formModule').value);
+    if(m?.type_salle_requis)params.set('type_salle',m.type_salle_requis);
+
+    try{
+        const propositions=await apiFetch('/api/creneaux/disponibles?'+params);
+        if(jeton!==requeteSuggestions)return;
+
+        $('suggestionsList').replaceChildren();
+
+        for(const s of propositions.slice(0,5)){
+            const bouton=texte('button','','suggestion-item');
+            bouton.type='button';
+            bouton.style.width='100%';
+            bouton.style.textAlign='left';
+            bouton.style.border='0';
+
+            bouton.append(
+                texte('strong',nomSalle(parId(salles,s.salle_id))),
+                texte('small',afficherDate(s.date_seance)+' · '+heure(s.heure_debut)+' – '+heure(s.heure_fin))
+            );
+
+            bouton.addEventListener('click',()=>{
+                $('formJour').value=s.date_seance;
+                remplirCreneaux();
+                $('formCreneau').value=s.creneau_id;
+                $('formSalle').value=s.salle_id;
+                showToast('Créneau sélectionné. Validez la séance.');
+            });
+
+            $('suggestionsList').append(bouton);
         }
+
+        if(!propositions.length){
+            afficherErreur('suggestionsList','Aucun créneau libre');
+        }
+    }catch{
+        if(jeton===requeteSuggestions){
+            afficherErreur('suggestionsList','Suggestions indisponibles');
+        }
+    }
+}
         async function chargerNotifications(){
             try{
                 const liste=await apiFetch('/api/notifications');
