@@ -1,3 +1,4 @@
+
 """Schemas Pydantic des referentiels de SheCodes."""
 
 import json
@@ -155,6 +156,40 @@ class ModuleUpdate(ModuleCreate):
 
 class ModuleRead(ModuleCreate):
     id: IdentifiantPositif
+
+
+class EtudiantCreate(ReferentielBase):
+    """Donnees d'un etudiant, sans role ni mot de passe."""
+
+    matricule: Texte50
+    nom: str = Field(min_length=1, max_length=100)
+    prenom: str = Field(min_length=1, max_length=100)
+    email: str = Field(
+        min_length=1,
+        max_length=255,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    )
+    groupe_id: IdentifiantPositif | None = None
+
+    @field_validator("email")
+    @classmethod
+    def normaliser_email(cls, valeur):
+        return valeur.lower()
+
+
+class EtudiantUpdate(EtudiantCreate):
+    """Modification complete des donnees d'un etudiant."""
+
+
+class EtudiantRead(ReferentielBase):
+    """Donnees d'un etudiant exposees par l'API."""
+
+    id: IdentifiantPositif
+    matricule: Texte50
+    nom: str
+    prenom: str
+    email: str
+    groupe_id: IdentifiantPositif | None = None
 
 
 class EnseignantCreate(ReferentielBase):

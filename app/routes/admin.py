@@ -304,10 +304,6 @@ def modifier_utilisateur(
     ):
         raise HTTPException(status_code=409, detail="Modification de ses propres droits interdite.")
 
-    # Activation d'un compte importe : le mot de passe aleatoire doit
-    # etre remplace par un mot de passe connu du titulaire.
-    if not objet.actif and valeurs.get("actif") is True and "mot_de_passe" not in valeurs:
-        raise HTTPException(status_code=422, detail="Un nouveau mot de passe est requis pour activer.")
 
     _verifier_identifiants(db, valeurs, identifiant)
     _verifier_groupe(db, nouveau_role, valeurs.get("groupe_id"))
