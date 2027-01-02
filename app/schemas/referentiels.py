@@ -216,13 +216,14 @@ class EnseignantCreate(ReferentielBase):
 class EnseignantUpdate(EnseignantCreate):
     """Modification complete des donnees de referentiel (PUT)."""
 
-
 class EnseignantRead(ReferentielBase):
-    """Reponse minimale utilisable pour les listes et le planning."""
+    """Donnees completes d'un enseignant exposees par l'API."""
 
     id: IdentifiantPositif
+    matricule: Texte50
     nom: str
     prenom: str
+    email: str
     grade: str | None = None
     specialite: str | None = None
     charge_horaire_max: NombrePositifOuNul | None = None

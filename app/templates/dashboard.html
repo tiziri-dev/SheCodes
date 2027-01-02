@@ -60,11 +60,12 @@
         <div>
             <div class="brand">Gestion d'emploi du temps</div>
             <nav id="sidebar-nav">
-                <a href="/dashboard" class="active" id="nav-dashboard">🏠 Tableau de bord</a>
-                <a href="/edt" id="nav-edt">📅 Emplois du temps</a>
-                <a href="/import" id="nav-import">📁 Import CSV</a>
-                <a href="/parametres" id="nav-parametres">⚙️ Paramètres</a>
-                <a href="/profil" id="nav-profil">👨‍🏫 Mon Profil</a>
+                <a href="/dashboard" class="active" id="nav-dashboard"> Tableau de bord</a>
+                <a href="/edt" id="nav-edt"> Emplois du temps</a>
+                <a href="/import" id="nav-import"> Import CSV</a>
+                <a href="/gestion-referentiels" id="nav-gestion-referentiels">Gestion des référentiels</a>
+                <a href="/parametres" id="nav-parametres"> Paramètres</a>
+                <a href="/profil" id="nav-profil"> Mon Profil</a>
             </nav>
         </div>
         <div>
@@ -92,11 +93,11 @@
         </div>
 
         <div class="grid" style="margin-bottom:20px;">
-            <div class="card"><h3>🏢 Occupation des salles</h3><div class="bars" id="occupation"></div></div>
-            <div class="card"><h3>👨‍🏫 Charge des enseignants</h3><div class="bars" id="charge"></div></div>
+            <div class="card"><h3> Occupation des salles</h3><div class="bars" id="occupation"></div></div>
+            <div class="card"><h3> Charge des enseignants</h3><div class="bars" id="charge"></div></div>
         </div>
 
-        <div class="card"><h3>🕐 Créneaux libres cette semaine</h3><div class="creneaux" id="creneaux"></div></div>
+        <div class="card"><h3> Créneaux libres cette semaine</h3><div class="creneaux" id="creneaux"></div></div>
     </div>
 
     <div id="toast" class="toast"></div>
@@ -109,6 +110,7 @@
             show('nav-dashboard',['admin','scolarite','responsable_departement'].includes(role));
             show('nav-edt',true);
             show('nav-import',['admin','scolarite'].includes(role));
+            show('nav-gestion-referentiels',['admin','scolarite'].includes(role));
             show('nav-parametres',role==='admin');
             show('nav-profil',role==='enseignant');
         }
