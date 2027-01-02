@@ -351,11 +351,11 @@
             <div class="brand">Gestion d'emploi du temps</div>
 
             <nav id="sidebar-nav">
-                <a href="/dashboard" id="nav-dashboard">🏠 Tableau de bord</a>
-                <a href="/edt" id="nav-edt">📅 Emplois du temps</a>
-                <a href="/import" id="nav-import">📁 Import CSV</a>
-                <a href="/parametres" class="active" id="nav-parametres">⚙️ Paramètres</a>
-                <a href="/profil" id="nav-profil">👨‍🏫 Mon Profil</a>
+                <a href="/dashboard" id="nav-dashboard"> Tableau de bord</a>
+                <a href="/edt" id="nav-edt"> Emplois du temps</a>
+                <a href="/import" id="nav-import"> Import CSV</a>
+                <a href="/parametres" class="active" id="nav-parametres"> Paramètres</a>
+                <a href="/profil" id="nav-profil"> Mon Profil</a>
             </nav>
         </div>
 
@@ -378,36 +378,36 @@
     <div class="main">
 
         <div class="header">
-            <h1>⚙️ Paramètres</h1>
+            <h1> Paramètres</h1>
             <p>Gestion des utilisateurs par catégorie.</p>
         </div>
 
         <div class="tabs">
             <button type="button" class="tab active"
                 onclick="afficherCategorie('etudiants', this)">
-                🎓 Étudiants
+                 Étudiants
             </button>
 
             <button type="button" class="tab"
                 onclick="afficherCategorie('enseignants', this)">
-                👨‍🏫 Enseignants
+                 Enseignants
             </button>
 
             <button type="button" class="tab"
                 onclick="afficherCategorie('administration', this)">
-                🏛️ Administration
+                 Administration
             </button>
         </div>
 
         <div class="card">
-            <h3 id="titreCategorie">🎓 Étudiants</h3>
+            <h3 id="titreCategorie"> Étudiants</h3>
             <div id="usersList">
                 <div class="empty">Chargement...</div>
             </div>
         </div>
 
         <div class="card">
-            <h3>➕ Créer un utilisateur</h3>
+            <h3> Créer un utilisateur</h3>
 
             <form id="createForm">
 
@@ -489,7 +489,7 @@
                 </div>
 
                 <button type="submit" class="btn primary" id="createButton">
-                    ➕ Créer l'utilisateur
+                     Créer l'utilisateur
                 </button>
 
             </form>
@@ -509,11 +509,11 @@
             },
             enseignants: {
                 roles: ['enseignant'],
-                titre: '👨‍🏫 Enseignants'
+                titre: ' Enseignants'
             },
             administration: {
                 roles: ['admin', 'scolarite', 'responsable_departement'],
-                titre: '🏛️ Administration'
+                titre: ' Administration'
             }
         };
 
@@ -731,7 +731,7 @@
 
             } catch (error) {
                 console.error('Erreur modification utilisateur :', error);
-                showToast('❌ ' + error.message, 'error');
+                showToast( error.message, 'error');
             }
         }
 
@@ -915,11 +915,11 @@
             } catch (error) {
                 console.error('Erreur création utilisateur :', error);
 
-                showToast('❌ ' + error.message, 'error');
+                showToast( error.message, 'error');
 
             } finally {
                 button.disabled = false;
-                button.textContent = "➕ Créer l'utilisateur";
+                button.textContent = " Créer l'utilisateur";
             }
         }
 

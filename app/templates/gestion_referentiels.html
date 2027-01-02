@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des référentiels</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #3157a4;
+            --primary-light: #edf2ff;
+            --background: #f5f7fb;
+            --surface: #fff;
+            --border: #e2e7ef;
+            --text: #1e293b;
+            --muted: #64748b;
+            --danger: #dc2626;
+            --success: #15803d;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            background: var(--background);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .sidebar {
+            width: 245px;
+            min-width: 245px;
+            background: #17243a;
+            color: #fff;
+            padding: 25px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .brand {
+            font-size: 17px;
+            font-weight: 700;
+            padding: 0 10px 28px;
+            line-height: 1.5;
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        nav a {
+            color: #cbd5e1;
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+        nav a:hover,
+        nav a.active {
+            color: #fff;
+            background: #2d4263;
+        }
+
+        .user-profile {
+            border-top: 1px solid #34445d;
+            padding: 18px 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #3157a4;
+            font-weight: 600;
+        }
+
+        .user-info-text p {
+            margin: 0 0 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .user-info-text span {
+            color: #aab8ca;
+            font-size: 11px;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 32px;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            margin: 0 0 8px;
+            font-size: 25px;
+        }
+
+        .header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+
+        .resource-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .resource-tab {
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text);
+            border-radius: 7px;
+            padding: 10px 14px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .resource-tab.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .toolbar h2 {
+            margin: 0;
+            font-size: 17px;
+        }
+
+        .search {
+            width: 280px;
+            max-width: 100%;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            padding: 10px 11px;
+            background: #fff;
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 2px solid #dbeafe;
+            border-color: var(--primary);
+        }
+
+        input:disabled {
+            background: #f1f5f9;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        textarea {
+            min-height: 85px;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            min-width: 600px;
+        }
+
+        th,
+        td {
+            padding: 13px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        th {
+            background: #f8fafc;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        td {
+            max-width: 260px;
+            overflow-wrap: anywhere;
+        }
+
+        .actions {
+            display: flex;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        button {
+            font-family: inherit;
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 7px;
+            padding: 9px 13px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #eaf0f8;
+            color: #334155;
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        .btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .empty {
+            padding: 35px 15px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .form-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .form-title h2 {
+            font-size: 17px;
+            margin: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .form-group {
+            min-width: 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .form-group small {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            margin-top: 22px;
+        }
+
+        .notice {
+            padding: 12px 14px;
+            border-radius: 7px;
+            background: #eff6ff;
+            color: #1e40af;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .health {
+            padding: 0 8px 16px;
+            color: #aab8ca;
+            font-size: 11px;
+        }
+
+        .health-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            margin-right: 6px;
+        }
+
+        .health-dot.offline {
+            background: #ef4444;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            max-width: 420px;
+            background: #1e293b;
+            color: #fff;
+            padding: 13px 18px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: .25s;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            background: #15803d;
+        }
+
+        .toast.error {
+            background: #b91c1c;
+        }
+
+        @media (max-width: 850px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 15px;
+                gap: 15px;
+            }
+
+            .brand {
+                padding-bottom: 12px;
+            }
+
+            nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            nav a {
+                padding: 9px;
+            }
+
+            .health {
+                padding-bottom: 8px;
+            }
+
+            .main {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .main {
+                padding: 14px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+        }
+
+        /* Barre latérale harmonisée avec Import CSV */
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            background: #0f172a;
+            color: #fff;
+            padding: 25px 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 35px;
+            padding-left: 10px;
+            line-height: 1.3;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .sidebar nav a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar nav a:hover {
+            color: #fff;
+            background: rgba(255,255,255,.05);
+        }
+
+        .sidebar nav a.active {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .health-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            margin: 15px 0 5px;
+            font-size: 11px;
+            color: #94a3b8;
+            background: rgba(255,255,255,.03);
+            border-radius: 8px;
+        }
+
+        .health-dot {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .health-dot.offline {
+            background: #ef4444;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            border-top: 1px solid rgba(255,255,255,.1);
+            margin-top: 10px;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background: #475569;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .user-info-text p {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .user-info-text span {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .logout-btn {
+            margin-left: auto;
+            background: rgba(255,255,255,.05);
+            border: 1px solid rgba(255,255,255,.1);
+            color: #94a3b8;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div>
+        <div class="brand">Gestion d'emploi du temps</div>
+        <nav id="sidebar-nav">
+            <a href="/dashboard" id="nav-dashboard"> Tableau de bord</a>
+            <a href="/edt" id="nav-edt"> Emplois du temps</a>
+            <a href="/import" id="nav-import"> Import CSV</a>
+            <a href="/gestion-referentiels" class="active" id="nav-gestion-referentiels">Gestion des référentiels</a>
+            <a href="/parametres" id="nav-parametres"> Paramètres</a>
+            <a href="/profil" id="nav-profil"> Mon Profil</a>
+        </nav>
+    </div>
+
+    <div>
+        <div class="health-badge">
+            <span class="health-dot" id="health-dot"></span>
+            <span id="health-text">Vérification API...</span>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-avatar" id="user-avatar">—</div>
+            <div class="user-info-text">
+                <p id="user-name">—</p>
+                <span id="user-role">—</span>
+            </div>
+            <button type="button" class="logout-btn" onclick="logout()" title="Se déconnecter">⏻</button>
+        </div>
+    </div>
+</aside>
+
+<main class="main">
+
+    <div class="header">
+        <h1>Gestion des référentiels</h1>
+        <p>Consulter, rechercher, modifier et supprimer les données importées.</p>
+    </div>
+
+    <div class="resource-tabs" id="resource-tabs"></div>
+
+    <section class="card">
+        <div class="toolbar">
+            <h2 id="resource-title">Promotions</h2>
+            <input
+                class="search"
+                type="search"
+                id="search"
+                placeholder="Rechercher dans les enregistrements..."
+            >
+        </div>
+
+        <div class="table-wrap" id="table-container">
+            <div class="empty">Chargement des données...</div>
+        </div>
+    </section>
+
+    <section class="card" id="edit-card" hidden>
+        <div class="form-title">
+            <h2 id="edit-title">Modifier un enregistrement</h2>
+            <button type="button" class="btn btn-secondary" id="close-form">
+                Fermer
+            </button>
+        </div>
+
+        <div class="notice" id="edit-notice">
+            Les champs marqués d'un astérisque sont obligatoires.
+        </div>
+
+        <form id="edit-form">
+            <div class="form-grid" id="form-fields"></div>
+
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="cancel-edit">
+                    Annuler
+                </button>
+                <button type="submit" class="btn btn-primary" id="save-button">
+                    Enregistrer les modifications
+                </button>
+            </div>
+        </form>
+    </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const $ = id => document.getElementById(id);
+
+    const RESOURCES = {
+        promotions: {
+            label: 'Promotions',
+            fields: [
+                ['code', 'Code', 'text', true],
+                ['cycle', 'Cycle', 'select', true, ['ingenieur', 'lmd']],
+                ['filiere', 'Filière', 'text', true],
+                ['niveau', 'Niveau', 'text', true],
+                ['annee_universitaire', 'Année universitaire', 'text', true]
+            ]
+        },
+        sections: {
+            label: 'Sections',
+            fields: [
+                ['promotion_id', 'Promotion', 'relation', true, 'promotions'],
+                ['code', 'Code', 'text', true],
+                ['effectif', 'Effectif', 'number', true]
+            ]
+        },
+        groupes: {
+            label: 'Groupes',
+            fields: [
+                ['section_id', 'Section', 'relation', true, 'sections'],
+                ['code', 'Code', 'text', true],
+                ['effectif', 'Effectif', 'number', true]
+            ]
+        },
+        salles: {
+            label: 'Salles',
+            fields: [
+                ['numero', 'Numéro', 'text', true],
+                ['bloc', 'Bloc', 'text', true],
+                ['type_salle', 'Type de salle', 'select', true,
+                    ['amphi', 'td', 'tp', 'laboratoire']],
+                ['capacite', 'Capacité', 'number', true],
+                ['equipements', 'Équipements (JSON)', 'json', false]
+            ]
+        },
+        creneaux: {
+            label: 'Créneaux',
+            fields: [
+                ['jour_semaine', 'Jour de la semaine', 'text', true],
+                ['heure_debut', 'Heure de début', 'time', true],
+                ['heure_fin', 'Heure de fin', 'time', true]
+            ]
+        },
+        modules: {
+            label: 'Modules',
+            fields: [
+                ['code', 'Code', 'text', true],
+                ['intitule', 'Intitulé', 'text', true],
+                ['semestre', 'Semestre', 'text', true],
+                ['volume_horaire_prevu', 'Volume horaire prévu', 'number', true],
+                ['type_salle_requis', 'Type de salle requis', 'select', true,
+                    ['amphi', 'td', 'tp', 'laboratoire']],
+                ['equipements_requis', 'Équipements requis (JSON)', 'json', false]
+            ]
+        },
+        enseignants: {
+            label: 'Enseignants',
+            fields: [
+                ['matricule', 'Matricule', 'text', true],
+                ['nom', 'Nom', 'text', true],
+                ['prenom', 'Prénom', 'text', true],
+                ['email', 'Email', 'email', true],
+                ['grade', 'Grade', 'text', false],
+                ['specialite', 'Spécialité', 'text', false],
+                ['charge_horaire_max', 'Charge horaire maximale', 'number', false]
+            ]
+        },
+        etudiants: {
+            label: 'Étudiants',
+            fields: [
+                ['matricule', 'Matricule', 'text', true],
+                ['nom', 'Nom', 'text', true],
+                ['prenom', 'Prénom', 'text', true],
+                ['email', 'Email', 'email', true],
+                ['groupe_id', 'Groupe', 'relation_optional', false, 'groupes']
+            ]
+        }
+    };
+
+    const state = {
+        role: null,
+        resource: 'promotions',
+        records: {},
+        references: {},
+        editingId: null
+    };
+
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        return parts.length === 2
+            ? decodeURIComponent(parts.pop().split(';').shift())
+            : null;
+    }
+
+    async function apiFetch(url, options = {}) {
+        const method = (options.method || 'GET').toUpperCase();
+
+        const headers = {
+            Accept: 'application/json',
+            ...(options.headers || {})
+        };
+
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+            const csrf = getCookie('csrf_token');
+            if (csrf) headers['X-CSRF-Token'] = csrf;
+        }
+
+        let body = options.body;
+
+        if (body && typeof body === 'object' && !(body instanceof FormData)) {
+            headers['Content-Type'] = 'application/json';
+            body = JSON.stringify(body);
+        }
+
+        const response = await fetch(url, {
+            ...options,
+            credentials: 'same-origin',
+            method,
+            headers,
+            body
+        });
+
+        if (response.status === 401) {
+            location.href = '/login';
+            throw new Error('Session expirée.');
+        }
+
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            let message = error.detail ?? error.message;
+
+            if (Array.isArray(message)) {
+                message = message
+                    .map(item => item.msg || JSON.stringify(item))
+                    .join(', ');
+            }
+
+            throw new Error(
+                typeof message === 'string'
+                    ? message
+                    : `Erreur HTTP ${response.status}`
+            );
+        }
+
+        return response.status === 204 ? null : response.json();
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[character]);
+    }
+
+    function showToast(message, type = '') {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.className = `toast show ${type}`;
+
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => {
+            toast.className = 'toast';
+        }, 4000);
+    }
+
+    function displayValue(value) {
+        if (value === null || value === undefined || value === '') {
+            return '—';
+        }
+
+        if (typeof value === 'object') {
+            return JSON.stringify(value);
+        }
+
+        return String(value);
+    }
+
+    function getDisplayName(resource, item) {
+        if (!item) return '—';
+
+        const names = {
+            promotions: item.code,
+            sections: item.code,
+            groupes: item.code,
+            salles: `${item.numero || ''} ${item.bloc || ''}`.trim(),
+            creneaux: `${item.jour_semaine || ''} ${item.heure_debut || ''}`,
+            modules: `${item.code || ''} - ${item.intitule || ''}`,
+            enseignants: `${item.nom || ''} ${item.prenom || ''}`.trim(),
+            etudiants: `${item.nom || ''} ${item.prenom || ''}`.trim()
+        };
+
+        return names[resource] || `#${item.id}`;
+    }
+
+    function referenceLabel(resource, id) {
+        const item = (state.references[resource] || [])
+            .find(entry => String(entry.id) === String(id));
+
+        return item ? getDisplayName(resource, item) : `ID ${id}`;
+    }
+
+    function renderTabs() {
+        $('resource-tabs').innerHTML = Object.entries(RESOURCES)
+            .map(([key, config]) => `
+                <button
+                    type="button"
+                    class="resource-tab ${state.resource === key ? 'active' : ''}"
+                    data-resource="${key}"
+                >${config.label}</button>
+            `).join('');
+
+        $('resource-tabs').querySelectorAll('button').forEach(button => {
+            button.addEventListener('click', () => {
+                closeEditor();
+                loadResource(button.dataset.resource);
+            });
+        });
+    }
+
+    async function loadResource(resource) {
+        state.resource = resource;
+        $('resource-title').textContent = RESOURCES[resource].label;
+        $('search').value = '';
+        renderTabs();
+
+        $('table-container').innerHTML =
+            '<div class="empty">Chargement...</div>';
+
+        try {
+            const records = await apiFetch(`/api/referentiels/${resource}`);
+            state.records[resource] = records;
+            renderTable();
+        } catch (error) {
+            $('table-container').innerHTML =
+                `<div class="empty">${escapeHtml(error.message)}</div>`;
+            showToast(error.message, 'error');
+        }
+    }
+
+    function renderTable() {
+        const resource = state.resource;
+        const records = state.records[resource] || [];
+        const query = $('search').value.trim().toLowerCase();
+
+        const filtered = records.filter(item =>
+            Object.entries(item).some(([key, value]) => {
+                const display = key.endsWith('_id') && value !== null
+                    ? referenceLabel(
+                        key === 'promotion_id' ? 'promotions' :
+                        key === 'section_id' ? 'sections' : 'groupes',
+                        value
+                    )
+                    : displayValue(value);
+
+                return display.toLowerCase().includes(query);
+            })
+        );
+
+        if (!filtered.length) {
+            $('table-container').innerHTML =
+                '<div class="empty">Aucun enregistrement trouvé.</div>';
+            return;
+        }
+
+        const columns = Object.keys(filtered[0]).filter(key => key !== 'id');
+
+        const header = columns.map(key =>
+            `<th>${escapeHtml(key.replaceAll('_', ' '))}</th>`
+        ).join('');
+
+        const rows = filtered.map(item => {
+            const cells = columns.map(key => {
+                let value = item[key];
+
+                if (key.endsWith('_id') && value !== null) {
+                    const related = key === 'promotion_id'
+                        ? 'promotions'
+                        : key === 'section_id'
+                            ? 'sections'
+                            : 'groupes';
+
+                    value = referenceLabel(related, value);
+                }
+
+                return `<td>${escapeHtml(displayValue(value))}</td>`;
+            }).join('');
+
+            const cannotDelete =
+                state.role !== 'admin' &&
+                ['enseignants', 'etudiants'].includes(resource);
+
+            return `
+                <tr>
+                    <td>${escapeHtml(item.id)}</td>
+                    ${cells}
+                    <td>
+                        <div class="actions">
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                data-edit="${item.id}"
+                            >Modifier</button>
+                            <button
+                                type="button"
+                                class="btn btn-danger"
+                                data-delete="${item.id}"
+                                ${cannotDelete ? 'disabled title="Réservé à l’administrateur"' : ''}
+                            >Supprimer</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        $('table-container').innerHTML = `
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        ${header}
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        `;
+
+        $('table-container').querySelectorAll('[data-edit]').forEach(button => {
+            button.addEventListener('click', () =>
+                openEditor(Number(button.dataset.edit))
+            );
+        });
+
+        $('table-container').querySelectorAll('[data-delete]').forEach(button => {
+            button.addEventListener('click', () =>
+                deleteRecord(Number(button.dataset.delete))
+            );
+        });
+    }
+
+    function createField(field, value) {
+        const [name, label, type, required, extra] = field;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'form-group';
+
+        const fieldId = `field-${name}`;
+        const labelElement = document.createElement('label');
+        labelElement.htmlFor = fieldId;
+        labelElement.textContent = label + (required ? ' *' : '');
+
+        let control;
+
+        if (type === 'select' || type === 'relation' ||
+            type === 'relation_optional') {
+
+            control = document.createElement('select');
+
+            if (type === 'relation_optional') {
+                control.add(new Option('Non affecté', ''));
+            }
+
+            let options = [];
+
+            if (type === 'select') {
+                options = extra.map(option => ({
+                    id: option,
+                    label: option
+                }));
+            } else {
+                options = (state.references[extra] || []).map(item => ({
+                    id: item.id,
+                    label: getDisplayName(extra, item)
+                }));
+            }
+
+            options.forEach(option => {
+                control.add(new Option(option.label, option.id));
+            });
+
+        } else if (type === 'json') {
+            control = document.createElement('textarea');
+            control.placeholder = 'Exemple : ["projecteur", "tableau"]';
+            control.value = value == null ? '' : JSON.stringify(value, null, 2);
+
+        } else {
+            control = document.createElement('input');
+            control.type = type === 'number' ? 'number' : type;
+
+            if (type === 'number') {
+                control.step = 'any';
+            }
+
+            if (type === 'time') {
+                control.step = '60';
+            }
+
+            control.value = value ?? '';
+        }
+
+        control.id = fieldId;
+        control.name = name;
+        control.required = Boolean(required);
+
+        if (['relation', 'relation_optional'].includes(type) && value != null) {
+            control.value = String(value);
+        }
+
+        if (['enseignants', 'etudiants'].includes(state.resource) &&
+            state.role !== 'admin' &&
+            ['matricule', 'email'].includes(name)) {
+            control.disabled = true;
+        }
+
+        wrapper.append(labelElement, control);
+
+        if (control.disabled) {
+            const note = document.createElement('small');
+            note.textContent = 'Modification réservée à l’administrateur.';
+            wrapper.appendChild(note);
+        }
+
+        return wrapper;
+    }
+
+    function openEditor(id) {
+        const item = (state.records[state.resource] || [])
+            .find(record => record.id === id);
+
+        if (!item) {
+            showToast('Enregistrement introuvable.', 'error');
+            return;
+        }
+
+        state.editingId = id;
+
+        $('edit-title').textContent =
+            `Modifier ${RESOURCES[state.resource].label.toLowerCase()} #${id}`;
+
+        $('form-fields').innerHTML = '';
+
+        RESOURCES[state.resource].fields.forEach(field => {
+            $('form-fields').appendChild(
+                createField(field, item[field[0]])
+            );
+        });
+
+        $('edit-notice').textContent =
+            state.resource === 'enseignants' || state.resource === 'etudiants'
+                ? 'Les modifications du matricule et de l’email sont réservées à l’administrateur.'
+                : 'Vérifiez les champs avant de sauvegarder. Les modifications structurelles peuvent être refusées si le référentiel est déjà utilisé.';
+
+        $('edit-card').hidden = false;
+        $('edit-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeEditor() {
+        state.editingId = null;
+        $('edit-card').hidden = true;
+        $('form-fields').innerHTML = '';
+        $('edit-form').reset();
+    }
+
+    async function saveRecord(event) {
+        event.preventDefault();
+
+        if (!state.editingId) return;
+
+        const resource = state.resource;
+        const data = {};
+
+        try {
+            for (const field of RESOURCES[resource].fields) {
+                const [name, label, type] = field;
+                const control = $('edit-form').elements.namedItem(name);
+
+                if (!control) continue;
+
+                if (control.disabled) {
+                    const original = state.records[resource]
+                        .find(item => item.id === state.editingId);
+
+                    data[name] = original[name];
+                    continue;
+                }
+
+                let value = control.value;
+
+                if (type === 'number') {
+                    value = value === '' ? null : Number(value);
+
+                    if (value !== null && !Number.isFinite(value)) {
+                        throw new Error(`Valeur numérique invalide : ${label}`);
+                    }
+                }
+
+                if (type === 'relation' || type === 'relation_optional') {
+                    value = value === '' ? null : Number(value);
+                }
+
+                if (type === 'json') {
+                    value = value.trim() === '' ? null : JSON.parse(value);
+                }
+
+                data[name] = value;
+            }
+
+            $('save-button').disabled = true;
+
+            await apiFetch(
+                `/api/referentiels/${resource}/${state.editingId}`,
+                {
+                    method: 'PUT',
+                    body: data
+                }
+            );
+
+            closeEditor();
+            await loadResource(resource);
+            showToast('Modifications enregistrées.', 'success');
+
+        } catch (error) {
+            showToast(error.message, 'error');
+        } finally {
+            $('save-button').disabled = false;
+        }
+    }
+
+    async function deleteRecord(id) {
+        const resource = state.resource;
+        const item = (state.records[resource] || [])
+            .find(record => record.id === id);
+
+        if (!item) return;
+
+        const name = getDisplayName(resource, item);
+
+        if (!confirm(
+            `Voulez-vous vraiment supprimer "${name}" (ID ${id}) ?\n\n` +
+            'Cette opération est définitive. Si cet enregistrement est utilisé, le backend refusera la suppression.'
+        )) {
+            return;
+        }
+
+        try {
+            await apiFetch(`/api/referentiels/${resource}/${id}`, {
+                method: 'DELETE'
+            });
+
+            await loadResource(resource);
+            showToast('Enregistrement supprimé.', 'success');
+
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+
+    async function loadReferences() {
+        const resources = [
+            'promotions',
+            'sections',
+            'groupes'
+        ];
+
+        for (const resource of resources) {
+            try {
+                state.references[resource] =
+                    await apiFetch(`/api/referentiels/${resource}`);
+            } catch (error) {
+                state.references[resource] = [];
+                console.error(`Chargement ${resource} :`, error);
+            }
+        }
+    }
+
+    async function checkHealth() {
+        try {
+            const response = await fetch('/health', {
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) throw new Error();
+
+            $('health-dot').classList.remove('offline');
+            $('health-text').textContent = 'API connectée';
+
+        } catch {
+            $('health-dot').classList.add('offline');
+            $('health-text').textContent = 'API injoignable';
+        }
+    }
+
+    async function init() {
+        try {
+            const me = await apiFetch('/auth/me');
+
+            if (!['admin', 'scolarite'].includes(me.role)) {
+                location.href = '/dashboard';
+                return;
+            }
+
+            state.role = me.role;
+            const afficher = (id, visible) => {
+            const element = $(id);
+            if (element) element.style.display = visible ? '' : 'none';
+        };
+
+        afficher('nav-dashboard', ['admin', 'scolarite', 'responsable_departement'].includes(me.role));
+        afficher('nav-edt', true);
+        afficher('nav-import', ['admin', 'scolarite'].includes(me.role));
+        afficher('nav-parametres', me.role === 'admin');
+        afficher('nav-profil', me.role === 'enseignant');
+
+            $('user-name').textContent =
+                [me.nom, me.prenom].filter(Boolean).join(' ') || '—';
+
+            $('user-role').textContent = me.role;
+
+            $('user-avatar').textContent =
+                (me.nom || '?')[0].toUpperCase();
+
+            if (me.role !== 'admin') {
+                $('nav-parametres').style.display = 'none';
+            }
+
+            await loadReferences();
+            await loadResource('promotions');
+            checkHealth();
+
+        } catch (error) {
+            console.error('Initialisation :', error);
+            if (error.message !== 'Session expirée.') {
+                location.href = '/login';
+            }
+        }
+    }
+
+    $('search').addEventListener('input', renderTable);
+    $('edit-form').addEventListener('submit', saveRecord);
+    $('close-form').addEventListener('click', closeEditor);
+    $('cancel-edit').addEventListener('click', closeEditor);
+
+    init();
+</script>
+
+</body>
+</html>

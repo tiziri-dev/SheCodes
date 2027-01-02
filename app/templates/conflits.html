@@ -131,10 +131,10 @@
         <div>
             <div class="brand">SheCodes</div>
             <nav>
-                <a href="/dashboard">🏠 Tableau de bord</a>
-                <a href="/conflits" class="active">⚠️ Détection de conflits</a>
-                <a href="#" onclick="alert('À venir')">📅 Emplois du temps</a>
-                <a href="#" onclick="alert('À venir')">📁 Import CSV</a>
+                <a href="/dashboard"> Tableau de bord</a>
+                <a href="/conflits" class="active"> Détection de conflits</a>
+                <a href="#" onclick="alert('À venir')"> Emplois du temps</a>
+                <a href="#" onclick="alert('À venir')"> Import CSV</a>
             </nav>
         </div>
         <div class="user-info">
@@ -235,14 +235,14 @@
             if (data.conflicts && data.conflicts.length > 0) {
                 // Il y a des conflits
                 resultat.className = 'alert alert-error';
-                let html = '<span class="alert-title">🚨 Conflits détectés</span><ul>';
+                let html = '<span class="alert-title"> Conflits détectés</span><ul>';
                 data.conflicts.forEach(c => { html += `<li>${c}</li>`; });
                 html += '</ul>';
                 resultat.innerHTML = html;
             } else {
                 // Succès
                 resultat.className = 'alert alert-success';
-                resultat.innerHTML = '<span class="alert-title">✅ Succès</span> La séance a été planifiée sans aucun conflit.';
+                resultat.innerHTML = '<span class="alert-title"> Succès</span> La séance a été planifiée sans aucun conflit.';
                 
                 // On prépare les données pour l'export iCal
                 seanceValidee = {
@@ -256,7 +256,7 @@
             resultat.style.display = 'block';
         } catch (err) {
             resultat.className = 'alert alert-error';
-            resultat.innerHTML = '<span class="alert-title">⚠️ Mode Démo</span> L\'API backend n\'est pas encore connectée.';
+            resultat.innerHTML = '<span class="alert-title">Mode Démo</span> L\'API backend n\'est pas encore connectée.';
             resultat.style.display = 'block';
         }
     });

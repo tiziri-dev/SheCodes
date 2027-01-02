@@ -99,11 +99,12 @@
         <div>
             <div class="brand">Gestion d'emploi du temps</div>
             <nav id="sidebar-nav">
-                <a href="/dashboard" id="nav-dashboard">🏠 Tableau de bord</a>
-                <a href="/edt" class="active" id="nav-edt">📅 Emplois du temps</a>
-                <a href="/import" id="nav-import">📁 Import CSV</a>
-                <a href="/parametres" id="nav-parametres">⚙️ Paramètres</a>
-                <a href="/profil" id="nav-profil">👨‍🏫 Mon Profil</a>
+                <a href="/dashboard" id="nav-dashboard"> Tableau de bord</a>
+                <a href="/edt" class="active" id="nav-edt"> Emplois du temps</a>
+                <a href="/import" id="nav-import"> Import CSV</a>
+                <a href="/gestion-referentiels" id="nav-gestion-referentiels">Gestion des référentiels</a>
+                <a href="/parametres" id="nav-parametres"> Paramètres</a>
+                <a href="/profil" id="nav-profil"> Mon Profil</a>
             </nav>
         </div>
         <div>
@@ -130,16 +131,16 @@
                 <button class="btn-action" onclick="changerSemaine(-1)" aria-label="Semaine précédente">‹</button>
                 <span id="semaineAffichee" class="btn-action"></span>
                 <button class="btn-action" onclick="changerSemaine(1)" aria-label="Semaine suivante">›</button>
-                <button class="btn-action" onclick="telecharger('ics')">📅 Exporter iCal</button>
-                <button class="btn-action" onclick="telecharger('pdf')">📄 PDF</button>
-                <button class="btn-action" onclick="telecharger('excel')">📊 Excel</button>
-                <button class="btn-action primary" id="btnValider" style="display:none" onclick="transitionVersion('valider')">✅ Valider</button>
+                <button class="btn-action" onclick="telecharger('ics')"> Exporter iCal</button>
+                <button class="btn-action" onclick="telecharger('pdf')"> PDF</button>
+                <button class="btn-action" onclick="telecharger('excel')"> Excel</button>
+                <button class="btn-action primary" id="btnValider" style="display:none" onclick="transitionVersion('valider')"> Valider</button>
                 <button class="btn-action" id="btnRouvrir" style="display:none" onclick="transitionVersion('rouvrir')">Rouvrir</button>
-                <button class="btn-action primary" id="btnPublier" style="display:none" onclick="transitionVersion('publier')">✅ Publier</button>
+                <button class="btn-action primary" id="btnPublier" style="display:none" onclick="transitionVersion('publier')"> Publier</button>
             </div>
         </div>
 
-        <div style="margin-bottom:15px; font-size:11px; color:var(--muted);">💡 Glissez-déposez un cours. Les conflits sont détectés en temps réel.</div>
+        <div style="margin-bottom:15px; font-size:11px; color:var(--muted);"> Glissez-déposez un cours. Les conflits sont détectés en temps réel.</div>
 
         <div class="edt-layout">
             <div class="calendar-container">
@@ -148,7 +149,7 @@
             </div>
 
             <div class="side-panel">
-                <h3>➕ Ajouter une séance</h3>
+                <h3> Ajouter une séance</h3>
                 <form onsubmit="event.preventDefault(); addSeance();" id="add-form">
                     <div class="form-group"><label>Module *</label><select id="formModule"></select></div>
                     <div class="form-group"><label>Enseignant *</label><select id="formEnseignant"></select></div>
@@ -164,25 +165,25 @@
                     <button type="submit" class="btn-add-seance">+ Ajouter la séance</button>
                 </form>
                 <div class="suggestions">
-                    <h4>💡 Créneaux libres suggérés</h4>
+                    <h4> Créneaux libres suggérés</h4>
                     <div id="suggestionsList"></div>
                 </div>
                 <div class="volume-box">
-                    <h4>📊 Volume horaire par module</h4>
+                    <h4> Volume horaire par module</h4>
                     <div id="volumeHoraire"></div>
                 </div>
                 <div class="volume-box">
-                    <h4>🚫 Indisponibilités enseignants</h4>
+                    <h4> Indisponibilités enseignants</h4>
                     <div id="indispoList"><div style="font-size:11px;color:var(--muted);">Aucune indisponibilité</div></div>
                 </div>
                 <div class="notif-box">
-                    <h4>🔔 Notifications récentes</h4>
+                    <h4> Notifications récentes</h4>
                     <div id="notifList"><div style="font-size:11px;color:var(--muted);">Aucune notification</div></div>
                 </div>
             </div>
 
             <div class="conflicts-panel">
-                <h3>⚠️ Conflits actifs <span class="conflict-count" id="conflictCountBadge">—</span></h3>
+                <h3> Conflits actifs <span class="conflict-count" id="conflictCountBadge">—</span></h3>
                 <div id="conflictsList"></div>
             </div>
         </div>
@@ -207,6 +208,7 @@
             show('nav-dashboard',['admin','scolarite','responsable_departement'].includes(role));
             show('nav-edt',true);
             show('nav-import',['admin','scolarite'].includes(role));
+            show('nav-gestion-referentiels',['admin','scolarite'].includes(role));
             show('nav-parametres',role==='admin');
             show('nav-profil',role==='enseignant');
         }
